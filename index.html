@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
   <title>KTU Quick Classroom Attendance</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -23,7 +24,8 @@
         <h1 class="text-sm sm:text-base font-extrabold tracking-tight">Quick Classroom Attendance</h1>
         <p id="header-meta" class="text-[11px] text-slate-300">Daily Attendance • Student Import • Consolidated Report</p>
       </div>
-      <div class="flex items-center gap-1.5">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span id="cloud-status-badge" class="text-[11px] px-2 py-1 rounded-lg bg-slate-800 text-slate-300 font-semibold">Cloud: Off</span>
         <span id="autosave-label" class="hidden sm:inline-block text-[11px] text-emerald-300 font-medium mr-1">Ready</span>
         <button type="button" id="btn-auto-backup" onclick="toggleAutoBackup()" class="px-2.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">
           Auto-Backup: Off
@@ -134,11 +136,11 @@
       <div id="attendance-rows" class="space-y-2"></div>
     </section>
 
-    <!-- 2. STUDENTS IMPORT & CLASS HEADER -->
+    <!-- 2. STUDENTS IMPORT, CLASS HEADER & CLOUD SYNC -->
     <section id="tab-students" class="tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-base font-extrabold text-slate-900">Students &amp; Class Details</h2>
+          <h2 class="text-base font-extrabold text-slate-900">Students, Class Details &amp; Cloud Sync</h2>
           <p class="text-[11px] text-slate-500">Import Excel/CSV (auto-separates Register No &amp; Name and skips headers)</p>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
@@ -154,6 +156,32 @@
           </button>
           <button type="button" id="btn-clear-students" onclick="clearStudentsTwoStep()" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">
             Clear List
+          </button>
+        </div>
+      </div>
+
+      <!-- Google Drive Cloud Sync (Apps Script /exec Endpoint) -->
+      <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs font-extrabold text-indigo-950">Google Drive Cloud Sync (Auto-Save)</h3>
+            <p class="text-[11px] text-slate-600">Stored only on this device (never uploaded inside the JSON snapshot). Auto-pulls on open and pushes 1.5s after any edit.</p>
+          </div>
+          <span id="cloud-detail-status" class="text-[11px] font-bold text-indigo-800">Not configured</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="cloud-url" type="url" oninput="saveCloudConfig()" placeholder="https://script.google.com/macros/s/.../exec" class="sm:col-span-2 rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs font-mono" />
+          <input id="cloud-key" type="password" oninput="saveCloudConfig()" placeholder="Secret Key" class="rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs" />
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="pullFromCloud(false)" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">
+            Pull Now
+          </button>
+          <button type="button" onclick="pushToCloud(false)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
+            Push Now
+          </button>
+          <button type="button" onclick="clearCloudConfig()" class="px-3 py-1.5 rounded-xl border border-indigo-200 bg-white text-slate-700 text-xs font-bold">
+            Disconnect
           </button>
         </div>
       </div>
@@ -240,7 +268,7 @@
   <!-- Toast -->
   <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-lg"></div>
 
-  <!-- Print Preview Overlay (Includes Standalone Printable HTML Download & Save PDF) -->
+  <!-- Print Preview Overlay -->
   <div id="preview-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-3 sm:p-5">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-300 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
       <div class="bg-slate-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
@@ -263,10 +291,33 @@
 
   <script>
     const STORAGE_KEY = 'ktu_quick_attendance_utility_v1';
+    const CLOUD_CONFIG_KEY = 'ktu_quick_attendance_cloud_cfg_v1';
     const AUTO_BACKUP_KEY = 'ktu_quick_attendance_autobackup_on';
     const IDB_NAME = 'ktu_quick_attendance_idb';
     const IDB_STORE = 'snapshots';
     const loadedLibs = {};
+
+    (function attachPwaManifest() {
+      try {
+        const manifest = {
+          name: 'Quick Classroom Attendance',
+          short_name: 'Attendance',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#0f172a',
+          theme_color: '#0f172a',
+          icons: [{
+            src: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#4f46e5"/><text x="96" y="118" font-family="Arial" font-size="68" font-weight="bold" fill="white" text-anchor="middle">ATT</text></svg>'),
+            sizes: '192x192',
+            type: 'image/svg+xml'
+          }]
+        };
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
+        document.head.appendChild(link);
+      } catch (e) {}
+    })();
 
     function loadLib(url) {
       if (loadedLibs[url]) return loadedLibs[url];
@@ -298,13 +349,149 @@
         logoDataUrl: ''
       },
       students: [],
-      sessions: {} // { "YYYY-MM-DD__Hour 1": { date, hour, topic, records: { id: 'P'|'A'|'OD' } } }
+      sessions: {}
     };
     const EMBEDDED_STATE = null; // __EMBEDDED_STATE_MARKER__
 
+    let cloudConfig = { url: '', key: '' };
+    let cloudPushTimer = null;
     let copiedHourData = null;
     let isDirty = false;
     let autoBackupEnabled = false;
+
+    function setCloudStatus(text, tone = 'idle') {
+      const badge = document.getElementById('cloud-status-badge');
+      const detail = document.getElementById('cloud-detail-status');
+      if (badge) {
+        badge.textContent = text;
+        badge.className = 'text-[11px] px-2 py-1 rounded-lg font-semibold ' + (
+          tone === 'ok'
+            ? 'bg-emerald-900/80 text-emerald-200'
+            : tone === 'error'
+              ? 'bg-rose-900/80 text-rose-200'
+              : tone === 'busy'
+                ? 'bg-amber-900/80 text-amber-200'
+                : 'bg-slate-800 text-slate-300'
+        );
+      }
+      if (detail) detail.textContent = text;
+    }
+
+    function loadCloudConfig() {
+      try {
+        const raw = localStorage.getItem(CLOUD_CONFIG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          cloudConfig = {
+            url: String(parsed.url || '').trim(),
+            key: String(parsed.key || '').trim()
+          };
+        }
+      } catch (e) {}
+      const urlEl = document.getElementById('cloud-url');
+      const keyEl = document.getElementById('cloud-key');
+      if (urlEl) urlEl.value = cloudConfig.url;
+      if (keyEl) keyEl.value = cloudConfig.key;
+      setCloudStatus(cloudConfig.url && cloudConfig.key ? 'Cloud: Ready' : 'Cloud: Off');
+    }
+
+    function saveCloudConfig() {
+      cloudConfig.url = (document.getElementById('cloud-url')?.value || '').trim();
+      cloudConfig.key = (document.getElementById('cloud-key')?.value || '').trim();
+      try {
+        localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig));
+      } catch (e) {}
+      setCloudStatus(cloudConfig.url && cloudConfig.key ? 'Cloud: Ready' : 'Cloud: Off');
+    }
+
+    function clearCloudConfig() {
+      cloudConfig = { url: '', key: '' };
+      try { localStorage.removeItem(CLOUD_CONFIG_KEY); } catch (e) {}
+      const urlEl = document.getElementById('cloud-url');
+      const keyEl = document.getElementById('cloud-key');
+      if (urlEl) urlEl.value = '';
+      if (keyEl) keyEl.value = '';
+      setCloudStatus('Cloud: Off');
+      toast('Cloud Sync disconnected on this device.');
+    }
+
+    function scheduleCloudPush() {
+      if (!cloudConfig.url || !cloudConfig.key) return;
+      clearTimeout(cloudPushTimer);
+      cloudPushTimer = setTimeout(() => {
+        pushToCloud(true);
+      }, 1500);
+    }
+
+    async function pushToCloud(silent = false) {
+      if (!cloudConfig.url || !cloudConfig.key) {
+        if (!silent) toast('Enter both Sync URL and Secret Key first.');
+        return;
+      }
+      setCloudStatus('Cloud: Saving...', 'busy');
+      try {
+        const res = await fetch(cloudConfig.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ key: cloudConfig.key, state })
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          setCloudStatus(`Cloud: Synced ${t}`, 'ok');
+          if (!silent) toast('Saved to Google Drive.');
+        } else {
+          setCloudStatus('Cloud: Unauthorized', 'error');
+          if (!silent) toast('Sync rejected — check Secret Key.');
+        }
+      } catch (e) {
+        setCloudStatus('Cloud: Offline', 'error');
+        if (!silent) toast('Could not reach Google Apps Script URL.');
+      }
+    }
+
+    async function pullFromCloud(silent = false) {
+      if (!cloudConfig.url || !cloudConfig.key) {
+        if (!silent) toast('Enter both Sync URL and Secret Key first.');
+        return;
+      }
+      setCloudStatus('Cloud: Loading...', 'busy');
+      try {
+        const sep = cloudConfig.url.includes('?') ? '&' : '?';
+        const res = await fetch(`${cloudConfig.url}${sep}key=${encodeURIComponent(cloudConfig.key)}`);
+        const data = await res.json();
+        if (data && data.error) {
+          setCloudStatus('Cloud: Unauthorized', 'error');
+          if (!silent) toast('Pull rejected — check Secret Key.');
+          return;
+        }
+        const hasRemoteData = data && (
+          (Array.isArray(data.students) && data.students.length > 0) ||
+          (data.sessions && Object.keys(data.sessions).length > 0)
+        );
+        if (hasRemoteData) {
+          state = {
+            meta: { ...state.meta, ...(data.meta || {}) },
+            students: Array.isArray(data.students) ? data.students : [],
+            sessions: data.sessions && typeof data.sessions === 'object' ? data.sessions : {}
+          };
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          saveSnapshotToIdb(state);
+          loadMetaInputs();
+          updateHeaderMeta();
+          loadCurrentSession();
+          renderConsolidatedReport();
+          if (!silent) toast('Loaded latest attendance from Google Drive.');
+        } else if (!silent) {
+          toast('Drive file is empty — click Push Now to upload current data.');
+        }
+        const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        setCloudStatus(`Cloud: Synced ${t}`, 'ok');
+      } catch (e) {
+        setCloudStatus('Cloud: Offline', 'error');
+        if (!silent) toast('Could not load from Google Drive.');
+      }
+    }
 
     function openSnapshotDb() {
       return new Promise((resolve, reject) => {
@@ -384,6 +571,7 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {}
       saveSnapshotToIdb(state);
+      scheduleCloudPush();
       const label = document.getElementById('autosave-label');
       if (label) {
         const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -1160,6 +1348,7 @@
 
     window.addEventListener('DOMContentLoaded', async () => {
       restore();
+      loadCloudConfig();
       if (!state.students.length && !Object.keys(state.sessions).length) {
         const idbSnap = await loadSnapshotFromIdb();
         if (idbSnap && typeof idbSnap === 'object') {
@@ -1177,6 +1366,9 @@
       loadMetaInputs();
       updateHeaderMeta();
       loadCurrentSession();
+      if (cloudConfig.url && cloudConfig.key) {
+        pullFromCloud(true);
+      }
     });
 
     function flushExitBackup() {
