@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>KTU Quick Classroom Attendance</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Compact App Header -->
+  <header class="bg-slate-900 text-white px-4 py-3 shadow-md sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="min-w-0">
+        <h1 class="text-sm sm:text-base font-extrabold tracking-tight">Quick Classroom Attendance</h1>
+        <p id="header-meta" class="text-[11px] text-slate-300 truncate">Daily Attendance • Multi-Class • Consolidated Report</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span id="cloud-status-badge" class="text-[11px] px-2 py-1 rounded-lg bg-slate-800 text-slate-300 font-semibold">Cloud: Off</span>
+        <span id="autosave-label" class="hidden sm:inline-block text-[11px] text-emerald-300 font-medium mr-1">Ready</span>
+        <button type="button" id="btn-auto-backup" onclick="toggleAutoBackup()" class="px-2.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">
+          Auto-Backup: Off
+        </button>
+        <button type="button" onclick="saveSelfContainedHtml()" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">
+          Save Copy
+        </button>
+        <button type="button" onclick="exportBackupJson()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-indigo-300 text-xs font-bold">
+          Backup
+        </button>
+        <label class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 text-xs font-bold cursor-pointer">
+          Restore
+          <input type="file" accept=".json" onchange="importBackupJson(event)" class="hidden" />
+        </label>
+      </div>
+    </div>
+
+    <!-- Active Class / Subject Switcher Bar -->
+    <div class="max-w-4xl mx-auto mt-2.5 pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 flex-1 min-w-[220px]">
+        <span class="text-[11px] font-bold text-slate-400 shrink-0">Class / Subject:</span>
+        <select id="class-switcher" onchange="switchActiveClass(this.value)" class="flex-1 min-w-[160px] rounded-xl bg-slate-800 border border-slate-700 text-white px-2.5 py-1.5 text-xs font-extrabold"></select>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="createNewClass()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">
+          + New Class
+        </button>
+        <button type="button" id="btn-delete-class" onclick="deleteActiveClassTwoStep()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-700 border border-slate-700 text-rose-300 hover:text-white text-xs font-bold">
+          Delete Class
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 3-Tab Switcher -->
+  <nav class="bg-white border-b border-slate-200 sticky top-[104px] z-20 px-3 py-2">
+    <div class="max-w-4xl mx-auto grid grid-cols-3 gap-2">
+      <button type="button" data-tab="mark" onclick="switchTab('mark')" class="tab-btn py-2 px-2 rounded-xl text-xs font-extrabold transition bg-indigo-600 text-white">
+        1. Daily Attendance
+      </button>
+      <button type="button" data-tab="students" onclick="switchTab('students')" class="tab-btn py-2 px-2 rounded-xl text-xs font-extrabold transition bg-slate-100 text-slate-700">
+        2. Students (<span id="nav-student-count">0</span>)
+      </button>
+      <button type="button" data-tab="report" onclick="switchTab('report')" class="tab-btn py-2 px-2 rounded-xl text-xs font-extrabold transition bg-slate-100 text-slate-700">
+        3. Consolidated Report
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Workspace -->
+  <main class="max-w-4xl w-full mx-auto flex-1 p-3 sm:p-4 space-y-4">
+
+    <!-- 1. DAILY ATTENDANCE -->
+    <section id="tab-mark" class="tab-panel bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Mark Daily Attendance</h2>
+          <p class="text-[11px] text-slate-500">Unmarked hours stay blank in reports; marking any AB/OD marks others Present</p>
+        </div>
+        <span id="live-tally" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold">
+          Present: 0 | Absent: 0 | OD: 0
+        </span>
+      </div>
+
+      <!-- Date, Hour (1-6) & Topic -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Date</label>
+          <input id="att-date" type="date" onchange="onDateChanged()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Hour (Max 6 / Day)</label>
+          <select id="att-hour" onchange="loadCurrentSession()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold">
+            <option>Hour 1</option>
+            <option>Hour 2</option>
+            <option>Hour 3</option>
+            <option>Hour 4</option>
+            <option>Hour 5</option>
+            <option>Hour 6</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Topic (Optional)</label>
+          <input id="att-topic" type="text" oninput="updateCurrentTopic()" placeholder="Topic covered" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <!-- Action Strip -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="markAllStudents('P')" class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-extrabold">
+          All P
+        </button>
+        <button type="button" onclick="markAllStudents('A')" class="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-extrabold">
+          All AB
+        </button>
+        <button type="button" onclick="copyHourAttendance()" class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-xs font-extrabold">
+          Copy Attendance
+        </button>
+        <button type="button" id="btn-paste-hour" onclick="pasteHourAttendance()" disabled class="px-3 py-2 rounded-xl bg-amber-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-extrabold">
+          Paste Attendance
+        </button>
+        <button type="button" onclick="deleteHourAttendance()" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">
+          Delete Hour
+        </button>
+      </div>
+
+      <!-- Filter Search -->
+      <div class="relative">
+        <input id="att-search" type="text" oninput="renderAttendanceRows()" placeholder="Search roll no, register no, or student name..." class="w-full rounded-xl border border-slate-300 pl-3 pr-9 py-2 text-sm" />
+        <button type="button" onclick="document.getElementById('att-search').value=''; renderAttendanceRows();" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs font-bold px-1">
+          Clear
+        </button>
+      </div>
+
+      <!-- Live Present / Absent / OD / Unmarked Strip -->
+      <div id="live-tally-strip" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs font-extrabold">
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 py-2 px-2">Present: <span id="count-present">0</span></div>
+        <div class="rounded-xl bg-rose-50 border border-rose-200 text-rose-800 py-2 px-2">Absent: <span id="count-absent">0</span></div>
+        <div class="rounded-xl bg-amber-50 border border-amber-200 text-amber-800 py-2 px-2">OD: <span id="count-od">0</span></div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 text-slate-700 py-2 px-2">Unmarked: <span id="count-unmarked">0</span></div>
+      </div>
+
+      <!-- Student Attendance Rows -->
+      <div id="attendance-rows" class="space-y-2"></div>
+    </section>
+
+    <!-- 2. STUDENTS IMPORT, CLASS HEADER & CLOUD SYNC -->
+    <section id="tab-students" class="tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Students, Class Details &amp; Cloud Sync</h2>
+          <p class="text-[11px] text-slate-500">Each class keeps its own student roster, hours, and consolidated report</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <label class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
+            Import Excel / CSV
+            <input type="file" accept=".xlsx,.xls,.csv" onchange="importStudentsFile(event)" class="hidden" />
+          </label>
+          <button type="button" onclick="sortStudentsAlphabetical()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">
+            Sort A–Z
+          </button>
+          <button type="button" onclick="addManualStudent()" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold">
+            + Add
+          </button>
+          <button type="button" id="btn-clear-students" onclick="clearStudentsTwoStep()" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">
+            Clear List
+          </button>
+        </div>
+      </div>
+
+      <!-- Google Drive Cloud Sync (Apps Script /exec Endpoint) -->
+      <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs font-extrabold text-indigo-950">Google Drive Cloud Sync (All Classes Auto-Saved)</h3>
+            <p class="text-[11px] text-slate-600">Syncs all your classes together to one Drive JSON file while keeping each class's reports separate.</p>
+          </div>
+          <span id="cloud-detail-status" class="text-[11px] font-bold text-indigo-800">Not configured</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="cloud-url" type="url" oninput="saveCloudConfig()" placeholder="https://script.google.com/macros/s/.../exec" class="sm:col-span-2 rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs font-mono" />
+          <input id="cloud-key" type="password" oninput="saveCloudConfig()" placeholder="Secret Key" class="rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs" />
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="pullFromCloud(false)" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">
+            Pull Now
+          </button>
+          <button type="button" onclick="pushToCloud(false)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
+            Push Now
+          </button>
+          <button type="button" onclick="clearCloudConfig()" class="px-3 py-1.5 rounded-xl border border-indigo-200 bg-white text-slate-700 text-xs font-bold">
+            Disconnect
+          </button>
+        </div>
+      </div>
+
+      <!-- Report Header Details for Active Class -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Course Code &amp; Name</label>
+          <input id="meta-course" type="text" oninput="saveMeta()" placeholder="e.g., MET203 — Mechanics of Fluids" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Batch / Semester</label>
+          <input id="meta-batch" type="text" oninput="saveMeta()" placeholder="e.g., S3 ME-A" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Course Faculty</label>
+          <input id="meta-faculty" type="text" oninput="saveMeta()" placeholder="Enter faculty name" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
+        </div>
+        <div class="sm:col-span-3 flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div id="logo-box" class="text-xs text-slate-400">No college logo uploaded</div>
+          <div class="flex items-center gap-2">
+            <label class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-bold cursor-pointer">
+              Upload Logo
+              <input type="file" accept="image/*" onchange="uploadLogo(event)" class="hidden" />
+            </label>
+            <button type="button" onclick="removeLogo()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-600">
+              Remove Logo
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Editable Student List -->
+      <div id="student-editor-list" class="space-y-2"></div>
+    </section>
+
+    <!-- 3. CONSOLIDATED REPORT -->
+    <section id="tab-report" class="tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3.5">
+      <div class="flex flex-wrap items-end justify-between gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+        <div class="flex flex-wrap items-end gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Scope</label>
+            <select id="rep-scope" onchange="onReportScopeChange()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold">
+              <option value="all">Consolidated (All Dates)</option>
+              <option value="month">Month-Wise</option>
+              <option value="day">Day-Wise</option>
+            </select>
+          </div>
+          <div id="rep-month-wrap" class="hidden">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Month</label>
+            <input id="rep-month" type="month" onchange="renderConsolidatedReport()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold" />
+          </div>
+          <div id="rep-day-wrap" class="hidden">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Date</label>
+            <input id="rep-day" type="date" onchange="renderConsolidatedReport()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Layout</label>
+            <select id="rep-layout" onchange="renderConsolidatedReport()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold">
+              <option value="summary">Summary (Total &amp; %)</option>
+              <option value="detailed">Detailed (Date &amp; Hour Grid)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="openReportPreview()" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold">
+            Print Preview
+          </button>
+          <button type="button" onclick="downloadConsolidatedPdf()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">
+            Save PDF
+          </button>
+          <button type="button" onclick="downloadConsolidatedCsv()" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">
+            Export CSV
+          </button>
+        </div>
+      </div>
+
+      <div id="report-output" class="overflow-x-auto bg-white p-2 rounded-xl border border-slate-200"></div>
+    </section>
+
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-lg"></div>
+
+  <!-- Print Preview Overlay -->
+  <div id="preview-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-300 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="bg-slate-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs sm:text-sm font-extrabold">Consolidated Attendance — Print Preview</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="downloadPrintableHtml()" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">
+            Open Printable File
+          </button>
+          <button type="button" onclick="closePreviewAndSavePdf()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold">
+            Save PDF
+          </button>
+          <button type="button" onclick="document.getElementById('preview-modal').classList.add('hidden')" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">
+            Close
+          </button>
+        </div>
+      </div>
+      <div id="preview-body" class="flex-1 overflow-auto p-4 bg-white text-slate-900"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'ktu_quick_attendance_utility_v1';
+    const CLOUD_CONFIG_KEY = 'ktu_quick_attendance_cloud_cfg_v1';
+    const AUTO_BACKUP_KEY = 'ktu_quick_attendance_autobackup_on';
+    const IDB_NAME = 'ktu_quick_attendance_idb';
+    const IDB_STORE = 'snapshots';
+    const loadedLibs = {};
+
+    (function attachPwaManifest() {
+      try {
+        const manifest = {
+          name: 'Quick Classroom Attendance',
+          short_name: 'Attendance',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#0f172a',
+          theme_color: '#0f172a',
+          icons: [{
+            src: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#4f46e5"/><text x="96" y="118" font-family="Arial" font-size="68" font-weight="bold" fill="white" text-anchor="middle">ATT</text></svg>'),
+            sizes: '192x192',
+            type: 'image/svg+xml'
+          }]
+        };
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
+        document.head.appendChild(link);
+      } catch (e) {}
+    })();
+
+    function loadLib(url) {
+      if (loadedLibs[url]) return loadedLibs[url];
+      loadedLibs[url] = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = url;
+        script.async = true;
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+      });
+      return loadedLibs[url];
+    }
+
+    async function ensureXlsx() {
+      await loadLib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+    }
+
+    async function ensurePdf() {
+      await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+      await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
+    }
+
+    function createEmptyClassRecord(label = 'Class 1') {
+      return {
+        meta: {
+          course: label,
+          batch: '',
+          faculty: '',
+          logoDataUrl: ''
+        },
+        students: [],
+        sessions: {}
+      };
+    }
+
+    function normalizeMultiClassState(raw) {
+      if (raw && typeof raw === 'object' && raw.classes && typeof raw.classes === 'object') {
+        const ids = Object.keys(raw.classes);
+        if (ids.length) {
+          const cleaned = {};
+          ids.forEach((cid, idx) => {
+            const item = raw.classes[cid] || {};
+            cleaned[cid] = {
+              meta: {
+                course: '',
+                batch: '',
+                faculty: '',
+                logoDataUrl: '',
+                ...(item.meta || {})
+              },
+              students: Array.isArray(item.students) ? item.students : [],
+              sessions: item.sessions && typeof item.sessions === 'object' ? item.sessions : {}
+            };
+            if (!cleaned[cid].meta.course && !cleaned[cid].meta.batch) {
+              cleaned[cid].meta.course = `Class ${idx + 1}`;
+            }
+          });
+          const activeId = raw.activeClassId && cleaned[raw.activeClassId] ? raw.activeClassId : ids[0];
+          return { activeClassId: activeId, classes: cleaned };
+        }
+      }
+      // Backward-compatible migration from single-class format { meta, students, sessions }
+      const legacy = raw && typeof raw === 'object' ? raw : {};
+      const single = {
+        meta: {
+          course: '',
+          batch: '',
+          faculty: '',
+          logoDataUrl: '',
+          ...(legacy.meta || {})
+        },
+        students: Array.isArray(legacy.students) ? legacy.students : [],
+        sessions: legacy.sessions && typeof legacy.sessions === 'object' ? legacy.sessions : {}
+      };
+      if (!single.meta.course && !single.meta.batch) {
+        single.meta.course = 'Class 1';
+      }
+      return {
+        activeClassId: 'class_1',
+        classes: { class_1: single }
+      };
+    }
+
+    let appStore = normalizeMultiClassState(null);
+    let state = appStore.classes[appStore.activeClassId];
+    const EMBEDDED_STATE = null; // __EMBEDDED_STATE_MARKER__
+
+    let cloudConfig = { url: '', key: '' };
+    let cloudPushTimer = null;
+    let copiedHourData = null;
+    let isDirty = false;
+    let autoBackupEnabled = false;
+
+    function getClassDisplayLabel(cls, fallbackIndex = 1) {
+      const m = (cls && cls.meta) || {};
+      const parts = [m.course, m.batch].filter(Boolean);
+      const count = Array.isArray(cls?.students) ? cls.students.length : 0;
+      const base = parts.length ? parts.join(' — ') : `Class ${fallbackIndex}`;
+      return `${base} (${count})`;
+    }
+
+    function renderClassSwitcher() {
+      const sel = document.getElementById('class-switcher');
+      if (!sel) return;
+      const ids = Object.keys(appStore.classes);
+      sel.innerHTML = ids.map((cid, idx) => {
+        const label = getClassDisplayLabel(appStore.classes[cid], idx + 1);
+        return `<option value="${cid}" ${cid === appStore.activeClassId ? 'selected' : ''}>${label}</option>`;
+      }).join('');
+    }
+
+    function syncActiveClassViews() {
+      state = appStore.classes[appStore.activeClassId];
+      renderClassSwitcher();
+      loadMetaInputs();
+      updateHeaderMeta();
+      loadCurrentSession();
+      renderStudentEditor();
+      renderConsolidatedReport();
+    }
+
+    function switchActiveClass(classId) {
+      if (!appStore.classes[classId]) return;
+      appStore.activeClassId = classId;
+      copiedHourData = null;
+      const pasteBtn = document.getElementById('btn-paste-hour');
+      if (pasteBtn) {
+        pasteBtn.disabled = true;
+        pasteBtn.textContent = 'Paste Attendance';
+      }
+      syncActiveClassViews();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appStore)); } catch (e) {}
+      saveSnapshotToIdb(appStore);
+      toast(`Switched to ${getClassDisplayLabel(state)}`);
+    }
+
+    function createNewClass() {
+      const nextNum = Object.keys(appStore.classes).length + 1;
+      const newId = `class_${Date.now()}`;
+      const sharedLogo = state?.meta?.logoDataUrl || '';
+      const sharedFaculty = state?.meta?.faculty || '';
+      const fresh = createEmptyClassRecord(`Class ${nextNum}`);
+      fresh.meta.logoDataUrl = sharedLogo;
+      fresh.meta.faculty = sharedFaculty;
+      appStore.classes[newId] = fresh;
+      appStore.activeClassId = newId;
+      syncActiveClassViews();
+      persist();
+      switchTab('students');
+      toast(`Created Class ${nextNum}. Import students or set Course Name.`);
+    }
+
+    function deleteActiveClassTwoStep() {
+      const ids = Object.keys(appStore.classes);
+      if (ids.length <= 1) {
+        toast('At least one class must remain. Use Clear List to empty students.');
+        return;
+      }
+      const btn = document.getElementById('btn-delete-class');
+      if (btn.dataset.armed !== '1') {
+        btn.dataset.armed = '1';
+        btn.textContent = 'Confirm Delete';
+        setTimeout(() => {
+          btn.dataset.armed = '0';
+          btn.textContent = 'Delete Class';
+        }, 3200);
+        return;
+      }
+      btn.dataset.armed = '0';
+      btn.textContent = 'Delete Class';
+      delete appStore.classes[appStore.activeClassId];
+      appStore.activeClassId = Object.keys(appStore.classes)[0];
+      syncActiveClassViews();
+      persist();
+      toast('Class deleted.');
+    }
+
+    function setCloudStatus(text, tone = 'idle') {
+      const badge = document.getElementById('cloud-status-badge');
+      const detail = document.getElementById('cloud-detail-status');
+      if (badge) {
+        badge.textContent = text;
+        badge.className = 'text-[11px] px-2 py-1 rounded-lg font-semibold ' + (
+          tone === 'ok'
+            ? 'bg-emerald-900/80 text-emerald-200'
+            : tone === 'error'
+              ? 'bg-rose-900/80 text-rose-200'
+              : tone === 'busy'
+                ? 'bg-amber-900/80 text-amber-200'
+                : 'bg-slate-800 text-slate-300'
+        );
+      }
+      if (detail) detail.textContent = text;
+    }
+
+    function loadCloudConfig() {
+      try {
+        const raw = localStorage.getItem(CLOUD_CONFIG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          cloudConfig = {
+            url: String(parsed.url || '').trim(),
+            key: String(parsed.key || '').trim()
+          };
+        }
+      } catch (e) {}
+      const urlEl = document.getElementById('cloud-url');
+      const keyEl = document.getElementById('cloud-key');
+      if (urlEl) urlEl.value = cloudConfig.url;
+      if (keyEl) keyEl.value = cloudConfig.key;
+      setCloudStatus(cloudConfig.url && cloudConfig.key ? 'Cloud: Ready' : 'Cloud: Off');
+    }
+
+    function saveCloudConfig() {
+      cloudConfig.url = (document.getElementById('cloud-url')?.value || '').trim();
+      cloudConfig.key = (document.getElementById('cloud-key')?.value || '').trim();
+      try {
+        localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig));
+      } catch (e) {}
+      setCloudStatus(cloudConfig.url && cloudConfig.key ? 'Cloud: Ready' : 'Cloud: Off');
+    }
+
+    function clearCloudConfig() {
+      cloudConfig = { url: '', key: '' };
+      try { localStorage.removeItem(CLOUD_CONFIG_KEY); } catch (e) {}
+      const urlEl = document.getElementById('cloud-url');
+      const keyEl = document.getElementById('cloud-key');
+      if (urlEl) urlEl.value = '';
+      if (keyEl) keyEl.value = '';
+      setCloudStatus('Cloud: Off');
+      toast('Cloud Sync disconnected on this device.');
+    }
+
+    function scheduleCloudPush() {
+      if (!cloudConfig.url || !cloudConfig.key) return;
+      clearTimeout(cloudPushTimer);
+      cloudPushTimer = setTimeout(() => {
+        pushToCloud(true);
+      }, 1500);
+    }
+
+    async function pushToCloud(silent = false) {
+      if (!cloudConfig.url || !cloudConfig.key) {
+        if (!silent) toast('Enter both Sync URL and Secret Key first.');
+        return;
+      }
+      setCloudStatus('Cloud: Saving...', 'busy');
+      try {
+        const res = await fetch(cloudConfig.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ key: cloudConfig.key, state: appStore })
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          setCloudStatus(`Cloud: Synced ${t}`, 'ok');
+          if (!silent) toast('All classes saved to Google Drive.');
+        } else {
+          setCloudStatus('Cloud: Unauthorized', 'error');
+          if (!silent) toast('Sync rejected — check Secret Key.');
+        }
+      } catch (e) {
+        setCloudStatus('Cloud: Offline', 'error');
+        if (!silent) toast('Could not reach Google Apps Script URL.');
+      }
+    }
+
+    function storeHasAnyContent(store) {
+      if (!store || !store.classes) return false;
+      return Object.values(store.classes).some(cls =>
+        (Array.isArray(cls.students) && cls.students.length > 0) ||
+        (cls.sessions && Object.keys(cls.sessions).length > 0)
+      );
+    }
+
+    async function pullFromCloud(silent = false) {
+      if (!cloudConfig.url || !cloudConfig.key) {
+        if (!silent) toast('Enter both Sync URL and Secret Key first.');
+        return;
+      }
+      setCloudStatus('Cloud: Loading...', 'busy');
+      try {
+        const sep = cloudConfig.url.includes('?') ? '&' : '?';
+        const res = await fetch(`${cloudConfig.url}${sep}key=${encodeURIComponent(cloudConfig.key)}`);
+        const data = await res.json();
+        if (data && data.error) {
+          setCloudStatus('Cloud: Unauthorized', 'error');
+          if (!silent) toast('Pull rejected — check Secret Key.');
+          return;
+        }
+        const normalizedRemote = normalizeMultiClassState(data);
+        if (storeHasAnyContent(normalizedRemote)) {
+          appStore = normalizedRemote;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appStore)); } catch (e) {}
+          saveSnapshotToIdb(appStore);
+          syncActiveClassViews();
+          if (!silent) toast(`Loaded ${Object.keys(appStore.classes).length} class(es) from Google Drive.`);
+        } else if (!silent) {
+          toast('Drive file is empty — click Push Now to upload current classes.');
+        }
+        const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        setCloudStatus(`Cloud: Synced ${t}`, 'ok');
+      } catch (e) {
+        setCloudStatus('Cloud: Offline', 'error');
+        if (!silent) toast('Could not load from Google Drive.');
+      }
+    }
+
+    function openSnapshotDb() {
+      return new Promise((resolve, reject) => {
+        if (typeof indexedDB === 'undefined') {
+          reject(new Error('No IndexedDB'));
+          return;
+        }
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveSnapshotToIdb(payload) {
+      try {
+        const db = await openSnapshotDb();
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(payload, 'latest');
+        db.close();
+      } catch (e) {}
+    }
+
+    async function loadSnapshotFromIdb() {
+      try {
+        const db = await openSnapshotDb();
+        return await new Promise((resolve) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get('latest');
+          req.onsuccess = () => {
+            db.close();
+            resolve(req.result || null);
+          };
+          req.onerror = () => {
+            db.close();
+            resolve(null);
+          };
+        });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function updateAutoBackupButton() {
+      const btn = document.getElementById('btn-auto-backup');
+      if (!btn) return;
+      btn.textContent = autoBackupEnabled ? 'Auto-Backup: On' : 'Auto-Backup: Off';
+      btn.classList.toggle('bg-emerald-600', autoBackupEnabled);
+      btn.classList.toggle('hover:bg-emerald-500', autoBackupEnabled);
+      btn.classList.toggle('bg-slate-700', !autoBackupEnabled);
+      btn.classList.toggle('hover:bg-slate-600', !autoBackupEnabled);
+    }
+
+    function toggleAutoBackup() {
+      autoBackupEnabled = !autoBackupEnabled;
+      try {
+        localStorage.setItem(AUTO_BACKUP_KEY, autoBackupEnabled ? '1' : '0');
+      } catch (e) {}
+      updateAutoBackupButton();
+      if (autoBackupEnabled) {
+        saveSnapshotToIdb(appStore);
+        exportBackupJson();
+        toast('Auto-Backup ON: mirrors to browser DB & downloads JSON on exit.');
+      } else {
+        toast('Auto-Backup turned off.');
+      }
+    }
+
+    function persist() {
+      isDirty = true;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appStore));
+      } catch (e) {}
+      saveSnapshotToIdb(appStore);
+      scheduleCloudPush();
+      const label = document.getElementById('autosave-label');
+      if (label) {
+        const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        label.textContent = autoBackupEnabled ? `Auto-Backup ${now}` : `Saved ${now}`;
+      }
+      renderClassSwitcher();
+      updateHeaderMeta();
+    }
+
+    function restore() {
+      try {
+        autoBackupEnabled = localStorage.getItem(AUTO_BACKUP_KEY) === '1';
+      } catch (e) {
+        autoBackupEnabled = false;
+      }
+      updateAutoBackupButton();
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          if (EMBEDDED_STATE && typeof EMBEDDED_STATE === 'object') {
+            appStore = normalizeMultiClassState(EMBEDDED_STATE);
+            state = appStore.classes[appStore.activeClassId];
+          }
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          appStore = normalizeMultiClassState(parsed);
+          state = appStore.classes[appStore.activeClassId];
+        }
+      } catch (e) {}
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__qtTimer);
+      window.__qtTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function fmtDMY(iso) {
+      if (!iso || !iso.includes('-')) return iso || '';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function fmtMark(raw) {
+      if (raw === 'A') return 'AB';
+      if (raw === 'P' || raw === 'OD') return raw;
+      return '';
+    }
+
+    function hasAnyMark(sess) {
+      return Boolean(sess && sess.records && Object.values(sess.records).some(v => v === 'P' || v === 'A' || v === 'OD'));
+    }
+
+    function resolveMark(sess, studentId) {
+      const raw = (sess && sess.records && sess.records[studentId]) || '';
+      if (raw === 'P' || raw === 'A' || raw === 'OD') return raw;
+      return hasAnyMark(sess) ? 'P' : '';
+    }
+
+    function updateHeaderMeta() {
+      document.getElementById('nav-student-count').textContent = state.students.length;
+      const totalClasses = Object.keys(appStore.classes).length;
+      const parts = [state.meta.course, state.meta.batch, `${totalClasses} Class${totalClasses > 1 ? 'es' : ''}`].filter(Boolean);
+      document.getElementById('header-meta').textContent = parts.join(' • ');
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('section.tab-panel').forEach(sec => {
+        sec.classList.toggle('hidden', sec.id !== `tab-${tab}`);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('bg-indigo-600', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('bg-slate-100', !active);
+        btn.classList.toggle('text-slate-700', !active);
+      });
+      if (tab === 'mark') loadCurrentSession();
+      if (tab === 'students') renderStudentEditor();
+      if (tab === 'report') renderConsolidatedReport();
+    }
+
+    /* ---------------- 1. DAILY ATTENDANCE ---------------- */
+    function getSessionKey() {
+      const d = document.getElementById('att-date').value;
+      const h = document.getElementById('att-hour').value;
+      return `${d}__${h}`;
+    }
+
+    function onDateChanged() {
+      document.getElementById('att-hour').value = 'Hour 1';
+      loadCurrentSession();
+    }
+
+    function loadCurrentSession() {
+      const key = getSessionKey();
+      const [date, hour] = key.split('__');
+      const sess = state.sessions[key] || { date, hour, topic: '', records: {} };
+      document.getElementById('att-topic').value = sess.topic || '';
+      renderAttendanceRows(sess);
+    }
+
+    function updateCurrentTopic() {
+      const key = getSessionKey();
+      const [date, hour] = key.split('__');
+      const topic = document.getElementById('att-topic').value.trim();
+      const existing = state.sessions[key];
+      if (!existing && !topic) return;
+      if (!state.sessions[key]) state.sessions[key] = { date, hour, topic: '', records: {} };
+      state.sessions[key].topic = topic;
+      persist();
+    }
+
+    function setStudentMark(studentId, status) {
+      const key = getSessionKey();
+      const [date, hour] = key.split('__');
+      if (!state.sessions[key]) {
+        state.sessions[key] = {
+          date,
+          hour,
+          topic: document.getElementById('att-topic').value.trim(),
+          records: {}
+        };
+      }
+      state.sessions[key].records[studentId] = status;
+      persist();
+      renderAttendanceRows(state.sessions[key]);
+    }
+
+    function markAllStudents(status) {
+      if (!state.students.length) {
+        toast('Import or add students first.');
+        return;
+      }
+      const key = getSessionKey();
+      const [date, hour] = key.split('__');
+      if (!state.sessions[key]) {
+        state.sessions[key] = {
+          date,
+          hour,
+          topic: document.getElementById('att-topic').value.trim(),
+          records: {}
+        };
+      }
+      state.students.forEach(s => {
+        state.sessions[key].records[s.id] = status;
+      });
+      persist();
+      renderAttendanceRows(state.sessions[key]);
+    }
+
+    function copyHourAttendance() {
+      const key = getSessionKey();
+      const [date, hour] = key.split('__');
+      const sess = state.sessions[key];
+      copiedHourData = {
+        topic: sess ? (sess.topic || '') : '',
+        records: sess ? { ...(sess.records || {}) } : {}
+      };
+      const pasteBtn = document.getElementById('btn-paste-hour');
+      pasteBtn.disabled = false;
+      pasteBtn.textContent = `Paste (${hour})`;
+      toast(`Copied ${fmtDMY(date)} (${hour}). Pick target hour and click Paste.`);
+    }
+
+    function pasteHourAttendance() {
+      if (!copiedHourData) return;
+      const key = getSessionKey();
+      const [date, hour] = key.split('__');
+      state.sessions[key] = {
+        date,
+        hour,
+        topic: copiedHourData.topic,
+        records: { ...copiedHourData.records }
+      };
+      persist();
+      loadCurrentSession();
+      toast(`Pasted into ${fmtDMY(date)} (${hour}).`);
+    }
+
+    function deleteHourAttendance() {
+      const key = getSessionKey();
+      const [date, hour] = key.split('__');
+      delete state.sessions[key];
+      persist();
+      loadCurrentSession();
+      toast(`Deleted ${fmtDMY(date)} (${hour}).`);
+    }
+
+    function renderAttendanceRows(explicitSess) {
+      const sess = explicitSess || state.sessions[getSessionKey()] || { records: {} };
+      const records = sess.records || {};
+      const sessionStarted = hasAnyMark(sess);
+      let p = 0, ab = 0, od = 0, unmarked = 0;
+      state.students.forEach(s => {
+        const v = resolveMark(sess, s.id);
+        if (v === 'P') p++;
+        else if (v === 'A') ab++;
+        else if (v === 'OD') od++;
+        else unmarked++;
+      });
+      document.getElementById('live-tally').textContent = `Present: ${p} | Absent: ${ab} | OD: ${od} | Unmarked: ${unmarked}`;
+      document.getElementById('count-present').textContent = p;
+      document.getElementById('count-absent').textContent = ab;
+      document.getElementById('count-od').textContent = od;
+      document.getElementById('count-unmarked').textContent = unmarked;
+
+      const box = document.getElementById('attendance-rows');
+      if (!state.students.length) {
+        box.innerHTML = `<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">No students loaded for this class yet. Open <strong>2. Students</strong> to import an Excel/CSV sheet or add students manually.</div>`;
+        return;
+      }
+
+      const q = (document.getElementById('att-search').value || '').trim().toLowerCase();
+      const filtered = state.students.filter(s =>
+        !q ||
+        String(s.roll || '').includes(q) ||
+        (s.regNo || '').toLowerCase().includes(q) ||
+        (s.name || '').toLowerCase().includes(q)
+      );
+
+      box.innerHTML = filtered.map((s, idx) => {
+        const st = sessionStarted ? resolveMark(sess, s.id) : (records[s.id] || '');
+        const rowTone = st === 'A'
+          ? 'bg-rose-50/70 border-rose-300'
+          : st === 'OD'
+            ? 'bg-amber-50/70 border-amber-300'
+            : 'bg-white border-slate-200';
+        return `
+          <div class="p-2.5 rounded-xl border ${rowTone} flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-slate-900 truncate">${s.roll || idx + 1}. ${s.name}</div>
+              <div class="text-[11px] font-mono text-slate-500">${s.regNo || 'No Register No'}</div>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 w-full sm:w-44 shrink-0">
+              <button type="button" onclick="setStudentMark('${s.id}', 'P')" class="h-10 rounded-xl text-xs font-extrabold transition ${st === 'P' ? 'bg-emerald-600 text-white shadow' : 'bg-slate-100 text-slate-700'}">P</button>
+              <button type="button" onclick="setStudentMark('${s.id}', 'A')" class="h-10 rounded-xl text-xs font-extrabold transition ${st === 'A' ? 'bg-rose-600 text-white shadow' : 'bg-slate-100 text-slate-700'}">AB</button>
+              <button type="button" onclick="setStudentMark('${s.id}', 'OD')" class="h-10 rounded-xl text-xs font-extrabold transition ${st === 'OD' ? 'bg-amber-500 text-white shadow' : 'bg-slate-100 text-slate-700'}">OD</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ---------------- 2. STUDENTS IMPORT & META ---------------- */
+    function loadMetaInputs() {
+      document.getElementById('meta-course').value = state.meta.course || '';
+      document.getElementById('meta-batch').value = state.meta.batch || '';
+      document.getElementById('meta-faculty').value = state.meta.faculty || '';
+      renderLogoBox();
+    }
+
+    function saveMeta() {
+      state.meta.course = document.getElementById('meta-course').value.trim();
+      state.meta.batch = document.getElementById('meta-batch').value.trim();
+      state.meta.faculty = document.getElementById('meta-faculty').value.trim();
+      persist();
+    }
+
+    function uploadLogo(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.meta.logoDataUrl = reader.result;
+        renderLogoBox();
+        persist();
+        toast('Logo saved for this class.');
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function removeLogo() {
+      state.meta.logoDataUrl = '';
+      renderLogoBox();
+      persist();
+    }
+
+    function renderLogoBox() {
+      const box = document.getElementById('logo-box');
+      box.innerHTML = state.meta.logoDataUrl
+        ? `<img src="${state.meta.logoDataUrl}" alt="College Logo" class="max-h-12 object-contain" />`
+        : `<span class="text-xs text-slate-400">No college logo uploaded</span>`;
+    }
+
+    function renderStudentEditor() {
+      loadMetaInputs();
+      const box = document.getElementById('student-editor-list');
+      if (!state.students.length) {
+        box.innerHTML = `<div class="rounded-xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">Click <strong>Import Excel / CSV</strong> or <strong>+ Add</strong> to populate this class list.</div>`;
+        return;
+      }
+      box.innerHTML = state.students.map((s, idx) => `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap sm:flex-nowrap items-center gap-2">
+          <span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 text-xs font-extrabold">#${s.roll || idx + 1}</span>
+          <input type="text" value="${s.regNo || ''}" onchange="state.students[${idx}].regNo = this.value.trim().toUpperCase(); persist();" placeholder="Register No" class="w-36 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono uppercase" />
+          <input type="text" value="${s.name || ''}" onchange="state.students[${idx}].name = this.value.trim(); persist();" placeholder="Student Name" class="flex-1 min-w-[180px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold" />
+          <button type="button" onclick="state.students.splice(${idx}, 1); state.students.forEach((x,i)=>x.roll=i+1); persist(); renderStudentEditor();" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">Del</button>
+        </div>
+      `).join('');
+    }
+
+    function addManualStudent() {
+      const n = state.students.length + 1;
+      state.students.push({ id: `st_${Date.now()}_${n}`, roll: n, regNo: '', name: `Student ${n}` });
+      persist();
+      renderStudentEditor();
+    }
+
+    function sortStudentsAlphabetical() {
+      state.students.sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
+      state.students.forEach((s, i) => { s.roll = i + 1; });
+      persist();
+      renderStudentEditor();
+      toast('Sorted A–Z.');
+    }
+
+    function clearStudentsTwoStep() {
+      const btn = document.getElementById('btn-clear-students');
+      if (btn.dataset.armed !== '1') {
+        btn.dataset.armed = '1';
+        btn.textContent = 'Confirm Clear';
+        setTimeout(() => {
+          btn.dataset.armed = '0';
+          btn.textContent = 'Clear List';
+        }, 3200);
+        return;
+      }
+      btn.dataset.armed = '0';
+      btn.textContent = 'Clear List';
+      state.students = [];
+      persist();
+      renderStudentEditor();
+      toast('Student list cleared.');
+    }
+
+    async function importStudentsFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        await ensureXlsx();
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+
+        const isRegLike = (val) => {
+          const s = String(val || '').trim().toUpperCase();
+          return /^[A-Z]{2,6}\d{2}[A-Z]{1,4}\d{2,4}$/.test(s) || (/^[A-Z0-9\-\/]{6,18}$/.test(s) && /\d/.test(s) && /[A-Z]/.test(s));
+        };
+        const isHeaderCell = (val) => /\b(sl\.?\s*no|roll|reg(?:ister)?\s*(?:no|num|number|id)?|ktu\s*id|univ(?:ersity)?|student\s*name|candidate|name)\b/i.test(String(val || '').trim());
+
+        let headerRow = -1, nameCol = -1, regCol = -1;
+        for (let r = 0; r < Math.min(rows.length, 15); r++) {
+          const cells = rows[r].map(c => String(c || '').trim().toLowerCase());
+          const rIdx = cells.findIndex(c => c.includes('reg') || c.includes('ktu') || c.includes('univ'));
+          const nIdx = cells.findIndex((c, idx) =>
+            idx !== rIdx &&
+            (c.includes('student name') || c.includes('candidate') || c === 'name' || (c.includes('name') && !c.includes('reg') && !c.includes('college') && !c.includes('course')))
+          );
+          if (nIdx !== -1 || rIdx !== -1) {
+            headerRow = r;
+            regCol = rIdx;
+            nameCol = nIdx;
+            break;
+          }
+        }
+
+        const startRow = headerRow === -1 ? 0 : headerRow + 1;
+        const imported = [];
+        for (let r = startRow; r < rows.length; r++) {
+          const rowCells = rows[r].map(c => String(c || '').trim());
+          if (rowCells.every(c => !c)) continue;
+
+          let regNo = regCol !== -1 ? (rowCells[regCol] || '').toUpperCase() : '';
+          let name = nameCol !== -1 ? (rowCells[nameCol] || '') : '';
+
+          if (!regNo) {
+            const regIdx = rowCells.findIndex(c => isRegLike(c));
+            if (regIdx !== -1) regNo = rowCells[regIdx].toUpperCase();
+          }
+          if (!name || isRegLike(name) || isHeaderCell(name)) {
+            const detected = rowCells.find(c =>
+              c.length >= 2 &&
+              !/^\d+$/.test(c) &&
+              !isRegLike(c) &&
+              !isHeaderCell(c) &&
+              /[a-zA-Z]{2,}/.test(c)
+            );
+            name = detected || '';
+          }
+
+          if (!name || isHeaderCell(name)) continue;
+          imported.push({
+            id: `st_${Date.now()}_${imported.length}`,
+            roll: imported.length + 1,
+            regNo,
+            name
+          });
+        }
+
+        if (imported.length) {
+          state.students = imported;
+          persist();
+          renderStudentEditor();
+          toast(`Imported ${imported.length} students.`);
+        } else {
+          toast('No valid student names found in file.');
+        }
+      } catch (e) {
+        toast('Could not read Excel/CSV file.');
+      }
+      event.target.value = '';
+    }
+
+    /* ---------------- 3. CONSOLIDATED REPORT ---------------- */
+    function onReportScopeChange() {
+      const scope = document.getElementById('rep-scope').value;
+      document.getElementById('rep-month-wrap').classList.toggle('hidden', scope !== 'month');
+      document.getElementById('rep-day-wrap').classList.toggle('hidden', scope !== 'day');
+      renderConsolidatedReport();
+    }
+
+    function getScopedSessions() {
+      const scope = document.getElementById('rep-scope').value;
+      const monthVal = document.getElementById('rep-month').value;
+      const dayVal = document.getElementById('rep-day').value;
+      return Object.values(state.sessions)
+        .filter(sess => {
+          if (!hasAnyMark(sess)) return false;
+          if (scope === 'month' && monthVal) return (sess.date || '').startsWith(monthVal);
+          if (scope === 'day' && dayVal) return sess.date === dayVal;
+          return true;
+        })
+        .sort((a, b) => `${a.date}__${a.hour}`.localeCompare(`${b.date}__${b.hour}`, undefined, { numeric: true }));
+    }
+
+    function getReportTitle() {
+      const scope = document.getElementById('rep-scope').value;
+      if (scope === 'month') return `MONTHLY ATTENDANCE REPORT — ${document.getElementById('rep-month').value || ''}`;
+      if (scope === 'day') return `DAILY ATTENDANCE REPORT — ${fmtDMY(document.getElementById('rep-day').value)}`;
+      return 'CONSOLIDATED ATTENDANCE REPORT';
+    }
+
+    function buildConsolidatedHtml() {
+      const sessions = getScopedSessions();
+      const layout = document.getElementById('rep-layout').value;
+      const title = getReportTitle();
+      const logoHtml = state.meta.logoDataUrl
+        ? `<div style="text-align:center;margin-bottom:6px;"><img src="${state.meta.logoDataUrl}" alt="College Logo" style="width:100%;max-height:105px;object-fit:contain;display:block;margin:0 auto;" /></div>`
+        : '';
+      const subParts = [
+        state.meta.course,
+        state.meta.batch,
+        state.meta.faculty ? `Faculty: ${state.meta.faculty}` : '',
+        `Hours Recorded: ${sessions.length}`
+      ].filter(Boolean);
+
+      const headerHtml = `
+        ${logoHtml}
+        <div style="text-align:center;border-top:1px solid #000;border-bottom:1px solid #000;padding:5px 0;margin-bottom:8px;">
+          <div style="font-size:13px;font-weight:800;">${title}</div>
+          <div style="font-size:10.5px;">${subParts.join(' | ')}</div>
+        </div>
+      `;
+
+      const sessionCols = layout === 'detailed'
+        ? sessions.map(s => `<th style="border:1px solid #000;padding:4px;">${fmtDMY(s.date)}<br/>${s.hour}</th>`).join('')
+        : '';
+
+      const bodyRows = state.students.map((stu, idx) => {
+        let present = 0;
+        let absent = 0;
+        let marked = 0;
+        const cells = sessions.map(s => {
+          const raw = resolveMark(s, stu.id);
+          if (raw === 'P' || raw === 'OD' || raw === 'A') marked++;
+          if (raw === 'P' || raw === 'OD') present++;
+          if (raw === 'A') absent++;
+          return layout === 'detailed'
+            ? `<td style="border:1px solid #000;padding:4px;text-align:center;font-weight:700;color:${raw === 'A' ? '#dc2626' : '#000'};">${fmtMark(raw)}</td>`
+            : '';
+        }).join('');
+        const pct = marked ? ((present / marked) * 100).toFixed(1) + '%' : '';
+        return `
+          <tr>
+            <td style="border:1px solid #000;padding:4px;text-align:center;">${stu.roll || idx + 1}</td>
+            <td style="border:1px solid #000;padding:4px;text-align:center;font-family:monospace;">${stu.regNo || '-'}</td>
+            <td style="border:1px solid #000;padding:4px;">${stu.name}</td>
+            ${cells}
+            <td style="border:1px solid #000;padding:4px;text-align:center;">${marked ? present : ''}</td>
+            <td style="border:1px solid #000;padding:4px;text-align:center;">${marked ? absent : ''}</td>
+            <td style="border:1px solid #000;padding:4px;text-align:center;font-weight:700;">${marked ? `${present}/${marked}` : ''}</td>
+            <td style="border:1px solid #000;padding:4px;text-align:center;font-weight:700;">${pct}</td>
+          </tr>
+        `;
+      }).join('');
+
+      return `
+        ${headerHtml}
+        <table style="width:100%;border-collapse:collapse;font-size:10px;background:#fff;">
+          <thead>
+            <tr>
+              <th style="border:1px solid #000;padding:4px;">Sl.</th>
+              <th style="border:1px solid #000;padding:4px;">Reg No</th>
+              <th style="border:1px solid #000;padding:4px;text-align:left;">Student Name</th>
+              ${sessionCols}
+              <th style="border:1px solid #000;padding:4px;">Present</th>
+              <th style="border:1px solid #000;padding:4px;">Absent</th>
+              <th style="border:1px solid #000;padding:4px;">Total</th>
+              <th style="border:1px solid #000;padding:4px;">%</th>
+            </tr>
+          </thead>
+          <tbody>${bodyRows}</tbody>
+        </table>
+        <div style="margin-top:16px;text-align:right;font-size:10.5px;font-weight:700;">
+          Course Faculty: ${state.meta.faculty || '____________________'}
+        </div>
+      `;
+    }
+
+    function renderConsolidatedReport() {
+      document.getElementById('report-output').innerHTML = buildConsolidatedHtml();
+    }
+
+    function openReportPreview() {
+      document.getElementById('preview-body').innerHTML = buildConsolidatedHtml();
+      document.getElementById('preview-modal').classList.remove('hidden');
+    }
+
+    function getSafeFilePrefix() {
+      const raw = [state.meta.course, state.meta.batch].filter(Boolean).join('_') || 'Attendance';
+      return raw.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48) || 'Attendance';
+    }
+
+    function downloadPrintableHtml() {
+      const content = document.getElementById('preview-body').innerHTML || buildConsolidatedHtml();
+      const docHtml = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>${getReportTitle()}</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 12mm; color: #000; background: #fff; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #000; padding: 4px; color: #000; background: #fff; }
+    img { max-width: 100%; height: auto; }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="no-print" style="margin-bottom:10px;text-align:right;">
+    <button type="button" onclick="window.print()" style="padding:6px 14px;font-weight:700;cursor:pointer;">Print (Ctrl+P)</button>
+  </div>
+  ${content}
+</body>
+</html>`;
+      const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${getSafeFilePrefix()}_Print.html`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        a.remove();
+        URL.revokeObjectURL(url);
+      }, 1500);
+      toast('Printable file downloaded.');
+    }
+
+    function closePreviewAndSavePdf() {
+      document.getElementById('preview-modal').classList.add('hidden');
+      downloadConsolidatedPdf();
+    }
+
+    async function downloadConsolidatedPdf() {
+      try {
+        await ensurePdf();
+        const { jsPDF } = window.jspdf;
+        const sessions = getScopedSessions();
+        const layout = document.getElementById('rep-layout').value;
+        const doc = new jsPDF(layout === 'detailed' && sessions.length > 4 ? 'l' : 'p', 'mm', 'a4');
+        const pageW = doc.internal.pageSize.getWidth();
+        let y = 8;
+
+        if (state.meta.logoDataUrl) {
+          try {
+            const props = doc.getImageProperties(state.meta.logoDataUrl);
+            const targetW = pageW - 28;
+            const h = Math.min((props.height / props.width) * targetW, 34);
+            const fmt = state.meta.logoDataUrl.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
+            doc.addImage(state.meta.logoDataUrl, fmt, 14, y, targetW, h, undefined, 'FAST');
+            y += h + 3;
+          } catch (e) {}
+        }
+
+        doc.setLineWidth(0.35);
+        doc.line(14, y, pageW - 14, y);
+        y += 5;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.text(getReportTitle(), pageW / 2, y, { align: 'center' });
+        y += 4.5;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        const sub = [state.meta.course, state.meta.batch, state.meta.faculty ? `Faculty: ${state.meta.faculty}` : '', `Hours: ${sessions.length}`].filter(Boolean).join(' | ');
+        doc.text(sub, pageW / 2, y, { align: 'center' });
+        y += 3;
+        doc.line(14, y, pageW - 14, y);
+
+        const headRow = [
+          'Sl.',
+          'Reg No',
+          'Student Name',
+          ...(layout === 'detailed' ? sessions.map(s => `${fmtDMY(s.date)}\n${s.hour}`) : []),
+          'Pres',
+          'AB',
+          'Total',
+          '%'
+        ];
+
+        const bodyRows = state.students.map((stu, idx) => {
+          let pres = 0, ab = 0, marked = 0;
+          const marks = sessions.map(s => {
+            const raw = resolveMark(s, stu.id);
+            if (raw === 'P' || raw === 'OD' || raw === 'A') marked++;
+            if (raw === 'P' || raw === 'OD') pres++;
+            if (raw === 'A') ab++;
+            return fmtMark(raw);
+          });
+          const pct = marked ? ((pres / marked) * 100).toFixed(1) + '%' : '';
+          return [
+            stu.roll || idx + 1,
+            stu.regNo || '-',
+            stu.name,
+            ...(layout === 'detailed' ? marks : []),
+            marked ? pres : '',
+            marked ? ab : '',
+            marked ? `${pres}/${marked}` : '',
+            pct
+          ];
+        });
+
+        doc.autoTable({
+          startY: y + 4,
+          head: [headRow],
+          body: bodyRows,
+          theme: 'plain',
+          styles: { lineColor: [0, 0, 0], lineWidth: 0.2, halign: 'center', fontSize: layout === 'detailed' ? 7.5 : 8.5, textColor: [0, 0, 0] },
+          columnStyles: { 2: { halign: 'left' } },
+          didParseCell: d => {
+            if (d.section === 'body' && d.cell.raw === 'AB') {
+              d.cell.styles.textColor = [220, 38, 38];
+              d.cell.styles.fontStyle = 'bold';
+            }
+          }
+        });
+
+        const endY = doc.lastAutoTable.finalY + 12;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9);
+        doc.text(`Course Faculty: ${state.meta.faculty || '____________________'}`, pageW - 14, endY, { align: 'right' });
+        doc.save(`${getSafeFilePrefix()}_Consolidated_Report.pdf`);
+      } catch (e) {
+        toast('Could not generate PDF.');
+      }
+    }
+
+    function downloadConsolidatedCsv() {
+      const sessions = getScopedSessions();
+      const header = ['Sl.', 'Register No', 'Student Name', ...sessions.map(s => `${fmtDMY(s.date)} ${s.hour}`), 'Present', 'Absent', 'Total', '%'];
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [header.map(esc).join(',')];
+
+      state.students.forEach((stu, idx) => {
+        let pres = 0, ab = 0, marked = 0;
+        const marks = sessions.map(s => {
+          const raw = resolveMark(s, stu.id);
+          if (raw === 'P' || raw === 'OD' || raw === 'A') marked++;
+          if (raw === 'P' || raw === 'OD') pres++;
+          if (raw === 'A') ab++;
+          return fmtMark(raw);
+        });
+        const pct = marked ? ((pres / marked) * 100).toFixed(1) + '%' : '';
+        lines.push([stu.roll || idx + 1, stu.regNo || '', stu.name, ...marks, marked ? pres : '', marked ? ab : '', marked ? `${pres}/${marked}` : '', pct].map(esc).join(','));
+      });
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${getSafeFilePrefix()}_Consolidated.csv`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        a.remove();
+        URL.revokeObjectURL(url);
+      }, 1000);
+      toast('CSV exported.');
+    }
+
+    /* ---------------- BACKUP / RESTORE ---------------- */
+    function saveSelfContainedHtml() {
+      try {
+        const markerLine = /const EMBEDDED_STATE = .* \/\/ __EMBEDDED_STATE_MARKER__/;
+        const serialized = JSON.stringify(appStore).replace(/<\//g, '<\\/');
+        const replacement = `const EMBEDDED_STATE = ${serialized}; // __EMBEDDED_STATE_MARKER__`;
+        const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML.replace(markerLine, replacement);
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ktu_quick_attendance_saved.html';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          a.remove();
+          URL.revokeObjectURL(url);
+        }, 1200);
+        toast('Saved HTML copy with all classes embedded.');
+      } catch (e) {
+        toast('Could not save embedded HTML copy.');
+      }
+    }
+
+    function exportBackupJson() {
+      const blob = new Blob([JSON.stringify(appStore, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Quick_Attendance_All_Classes_Backup.json';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        a.remove();
+        URL.revokeObjectURL(url);
+      }, 1000);
+      isDirty = false;
+      toast('All-classes backup saved.');
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          appStore = normalizeMultiClassState(parsed);
+          syncActiveClassViews();
+          persist();
+          toast(`Restored ${Object.keys(appStore.classes).length} class(es).`);
+        } catch (e) {
+          toast('Invalid backup JSON.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      restore();
+      loadCloudConfig();
+      if (!storeHasAnyContent(appStore)) {
+        const idbSnap = await loadSnapshotFromIdb();
+        if (idbSnap && typeof idbSnap === 'object') {
+          appStore = normalizeMultiClassState(idbSnap);
+          state = appStore.classes[appStore.activeClassId];
+        }
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById('att-date').value = today;
+      document.getElementById('rep-day').value = today;
+      document.getElementById('rep-month').value = today.slice(0, 7);
+      syncActiveClassViews();
+      if (cloudConfig.url && cloudConfig.key) {
+        pullFromCloud(true);
+      }
+    });
+
+    function flushExitBackup() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appStore)); } catch (e) {}
+      saveSnapshotToIdb(appStore);
+      if (autoBackupEnabled && isDirty) {
+        exportBackupJson();
+      }
+    }
+
+    window.addEventListener('pagehide', flushExitBackup);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushExitBackup();
+    });
+  </script>
+</body>
+</html>
