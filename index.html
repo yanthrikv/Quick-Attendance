@@ -131,6 +131,9 @@
         <button type="button" onclick="deleteHourAttendance()" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">
           Delete Hour
         </button>
+        <button type="button" onclick="copyOdooAutoFillScript()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">
+          Copy Odoo Auto-Fill
+        </button>
       </div>
 
       <!-- Filter Search -->
@@ -304,6 +307,40 @@
 
   <!-- Toast -->
   <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-lg"></div>
+
+  <!-- Odoo Auto-Fill Helper Modal -->
+  <div id="odoo-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-300 w-full max-w-2xl overflow-hidden flex flex-col">
+      <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+        <span class="text-xs sm:text-sm font-extrabold">Ahalia Odoo Attendance Auto-Fill</span>
+        <button type="button" onclick="document.getElementById('odoo-modal').classList.add('hidden')" class="px-3 py-1 rounded-xl bg-rose-600 text-white text-xs font-bold">Close</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs text-slate-700">
+        <div id="odoo-summary-banner" class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 font-bold text-indigo-950"></div>
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="font-extrabold text-amber-950">One-Click Bookmarklet (Setup Once)</div>
+            <div class="text-[11px] text-amber-900">Drag this button to your browser's Bookmarks Bar. Then just click it on the Ahalia page!</div>
+          </div>
+          <a id="odoo-bookmarklet-link" href="#" onclick="event.preventDefault(); toast('Drag this button up to your Bookmarks Bar!');" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow cursor-grab">
+            ⚡ Auto-Fill Ahalia Odoo
+          </a>
+        </div>
+        <ol class="list-decimal pl-5 space-y-1.5 leading-relaxed">
+          <li>Click <strong>Copy Odoo Auto-Fill</strong> in Quick Attendance (copies today's Absent &amp; OD list).</li>
+          <li>Switch to your <strong>Ahalia Faculty — Record Attendance</strong> tab, pick the Date &amp; Period, and click <strong>⚡ Auto-Fill Ahalia Odoo</strong> in your Bookmarks Bar.</li>
+          <li><em>Alternative (without bookmark):</em> Press <strong>F12</strong> → <strong>Console</strong> → paste (<strong>Ctrl + V</strong>) and press <strong>Enter</strong>.</li>
+        </ol>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold text-slate-500">Console Script (Also Copied to Clipboard)</span>
+            <button type="button" onclick="reCopyOdooScriptText()" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold">Copy Again</button>
+          </div>
+          <textarea id="odoo-script-box" rows="4" readonly class="w-full rounded-xl border border-slate-300 bg-slate-50 p-2.5 font-mono text-[11px] text-slate-800"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Print Preview Overlay -->
   <div id="preview-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-3 sm:p-5">
@@ -1029,6 +1066,112 @@
       persist();
       loadCurrentSession();
       toast(`Deleted ${fmtDMY(date)} (${hour}).`);
+    }
+
+    function buildAhaliaOdooConsoleScript(absentList, odList, dateLabel, hourLabel) {
+      const payload = JSON.stringify({ date: dateLabel, hour: hourLabel, ab: absentList, od: odList });
+      return `/* AHALIA_ODOO_PAYLOAD:${payload} */
+(() => {
+  const data = ${payload};
+  const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const abRegs = new Set(data.ab.map(x => norm(x.reg)).filter(Boolean));
+  const odRegs = new Set(data.od.map(x => norm(x.reg)).filter(Boolean));
+  const abNames = new Set(data.ab.map(x => norm(x.name)).filter(Boolean));
+  const odNames = new Set(data.od.map(x => norm(x.name)).filter(Boolean));
+
+  const allBtns = Array.from(document.querySelectorAll('button, [role="button"], label, span, div'))
+    .filter(el => el.children.length === 0 && /^(P|A|OD)$/.test(el.textContent.trim()));
+
+  const rowMap = new Map();
+  allBtns.forEach(btn => {
+    let box = btn.parentElement;
+    for (let i = 0; i < 6 && box; i++) {
+      const txt = box.innerText || '';
+      if (txt.length > 8 && txt.length < 260 && /\\bP\\b/.test(txt) && /\\bA\\b/.test(txt)) {
+        if (!rowMap.has(box)) rowMap.set(box, {});
+        const label = btn.textContent.trim();
+        if (!rowMap.get(box)[label]) rowMap.get(box)[label] = btn;
+        break;
+      }
+      box = box.parentElement;
+    }
+  });
+
+  let markedA = 0, markedOD = 0;
+  rowMap.forEach((btns, rowEl) => {
+    const lines = (rowEl.innerText || '').split('\\n').map(l => l.trim()).filter(Boolean);
+    const regLine = lines.find(l => /^[A-Z]{2,6}\\d{2}[A-Z]{1,4}\\d{2,4}$/i.test(l)) || lines[0] || '';
+    const nameLine = lines.find(l => l !== regLine && !/^(P|A|OD)$/.test(l)) || '';
+    const rKey = norm(regLine);
+    const nKey = norm(nameLine);
+
+    if (btns.P) btns.P.click();
+    if ((rKey && abRegs.has(rKey)) || (nKey && abNames.has(nKey))) {
+      if (btns.A) { btns.A.click(); markedA++; }
+    } else if ((rKey && odRegs.has(rKey)) || (nKey && odNames.has(nKey))) {
+      if (btns.OD) { btns.OD.click(); markedOD++; }
+    }
+  });
+  console.log(\`[Quick Attendance → Ahalia Odoo] ${dateLabel} (${hourLabel}): Marked \${markedA} Absent (A) and \${markedOD} OD across \${rowMap.size} student rows.\`);
+})();`;
+    }
+
+    function getAhaliaOdooBookmarkletHref() {
+      const code = `(async()=>{try{const raw=await navigator.clipboard.readText();const m=raw.match(/AHALIA_ODOO_PAYLOAD:(\\{[\\s\\S]*?\\})\\s*\\*\\//);if(!m){alert('Click "Copy Odoo Auto-Fill" in Quick Attendance first!');return;}const data=JSON.parse(m[1]);const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const abRegs=new Set(data.ab.map(x=>norm(x.reg)).filter(Boolean));const odRegs=new Set(data.od.map(x=>norm(x.reg)).filter(Boolean));const abNames=new Set(data.ab.map(x=>norm(x.name)).filter(Boolean));const odNames=new Set(data.od.map(x=>norm(x.name)).filter(Boolean));const allBtns=Array.from(document.querySelectorAll('button,[role="button"],label,span,div')).filter(el=>el.children.length===0&&/^(P|A|OD)$/.test(el.textContent.trim()));const rowMap=new Map();allBtns.forEach(btn=>{let box=btn.parentElement;for(let i=0;i<6&&box;i++){const txt=box.innerText||'';if(txt.length>8&&txt.length<260&&/\\bP\\b/.test(txt)&&/\\bA\\b/.test(txt)){if(!rowMap.has(box))rowMap.set(box,{});const lbl=btn.textContent.trim();if(!rowMap.get(box)[lbl])rowMap.get(box)[lbl]=btn;break;}box=box.parentElement;}});let a=0,o=0;rowMap.forEach((btns,rowEl)=>{const lines=(rowEl.innerText||'').split('\\n').map(l=>l.trim()).filter(Boolean);const regLine=lines.find(l=>/^[A-Z]{2,6}\\d{2}[A-Z]{1,4}\\d{2,4}$/i.test(l))||lines[0]||'';const nameLine=lines.find(l=>l!==regLine&&!/^(P|A|OD)$/.test(l))||'';const rKey=norm(regLine),nKey=norm(nameLine);if(btns.P)btns.P.click();if((rKey&&abRegs.has(rKey))||(nKey&&abNames.has(nKey))){if(btns.A){btns.A.click();a++;}}else if((rKey&&odRegs.has(rKey))||(nKey&&odNames.has(nKey))){if(btns.OD){btns.OD.click();o++;}}});const b=document.createElement('div');b.textContent='Auto-Filled: '+a+' Absent, '+o+' OD ('+rowMap.size+' rows)';b.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:999999;background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;font:700 13px sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)';document.body.appendChild(b);setTimeout(()=>b.remove(),3200);}catch(e){alert('Allow clipboard permission or paste in Console (F12).');}})();`;
+      return 'javascript:' + encodeURIComponent(code);
+    }
+
+    function copyTextToClipboardSafe(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+    }
+
+    function copyOdooAutoFillScript() {
+      if (!state.students.length) {
+        toast('Add or import students first.');
+        return;
+      }
+      const key = getSessionKey();
+      const [date, hour] = key.split('__');
+      const sess = state.sessions[key] || { date, hour, records: {} };
+      const absentList = [];
+      const odList = [];
+
+      state.students.forEach(s => {
+        const st = resolveMark(sess, s.id);
+        if (st === 'A') absentList.push({ reg: s.regNo || '', name: s.name || '' });
+        else if (st === 'OD') odList.push({ reg: s.regNo || '', name: s.name || '' });
+      });
+
+      const scriptText = buildAhaliaOdooConsoleScript(absentList, odList, fmtDMY(date), hour);
+      copyTextToClipboardSafe(scriptText);
+
+      const banner = document.getElementById('odoo-summary-banner');
+      if (banner) {
+        banner.textContent = `${fmtDMY(date)} (${hour}) — Ready to mark ${absentList.length} Absent (A) and ${odList.length} OD (all others P).`;
+      }
+      const box = document.getElementById('odoo-script-box');
+      if (box) box.value = scriptText;
+      const bmLink = document.getElementById('odoo-bookmarklet-link');
+      if (bmLink) bmLink.href = getAhaliaOdooBookmarkletHref();
+      document.getElementById('odoo-modal').classList.remove('hidden');
+      toast(`Copied Odoo Auto-Fill script (${absentList.length} AB, ${odList.length} OD)!`);
+    }
+
+    function reCopyOdooScriptText() {
+      const box = document.getElementById('odoo-script-box');
+      if (!box) return;
+      copyTextToClipboardSafe(box.value);
+      toast('Odoo Auto-Fill script copied again.');
     }
 
     function renderAttendanceRows(explicitSess) {
