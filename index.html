@@ -1137,6 +1137,46 @@
       const [date, hour] = key.split('__');
       const sess = state.sessions[key];
       copiedHourData = {
+        date,
+        hour,
+        topic: sess ? (sess.topic || '') : '',
+        records: sess ? { ...(sess.records || {}) } : {}
+      };
+      const pasteBtn = document.getElementById('btn-paste-hour');
+      if (pasteBtn) {
+        pasteBtn.disabled = false;
+        pasteBtn.textContent = `Paste (${hour})`;
+      }
+      toast(`Copied attendance from ${fmtDMY(date)} (${hour}).`);
+    }
+
+    function pasteHourAttendance() {
+      if (!copiedHourData) {
+        toast('Copy an hour first.');
+        return;
+      }
+      const key = getSessionKey();
+      const [date, hour] = key.split('__');
+      state.sessions[key] = {
+        date,
+        hour,
+        topic: copiedHourData.topic,
+        records: { ...copiedHourData.records }
+      };
+      persist();
+      loadCurrentSession();
+      toast(`Pasted attendance into ${fmtDMY(date)} (${hour}).`);
+    }
+
+    function deleteHourAttendance() {
+      const key = getSessionKey();
+      const [date, hour] = key.split('__');
+      delete state.sessions[key];
+      persist();
+      loadCurrentSession();
+      toast(`Deleted attendance for ${fmtDMY(date)} (${hour}).`);
+    }
+
     function buildAhaliaOdooConsoleScript(absentList, odList, dateLabel, hourLabel, isoDate) {
       const periodNum = (String(hourLabel || '').match(/\d+/) || [''])[0];
       const payload = JSON.stringify({ date: dateLabel, isoDate: isoDate || '', hour: hourLabel, periodNum, ab: absentList, od: odList });
