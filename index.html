@@ -200,6 +200,9 @@
           <button type="button" onclick="pushToCloud(false)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
             Push Now
           </button>
+          <button type="button" onclick="copyMobileSyncLink()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold">
+            Copy Sync Link
+          </button>
           <button type="button" onclick="clearCloudConfig()" class="px-3 py-1.5 rounded-xl border border-indigo-200 bg-white text-slate-700 text-xs font-bold">
             Disconnect
           </button>
@@ -645,21 +648,74 @@
 
     function storeHasAnyContent(store) {
       if (!store || !store.classes) return false;
+      const ids = Object.keys(store.classes);
+      if (ids.length > 1) return true;
       return Object.values(store.classes).some(cls =>
         (Array.isArray(cls.students) && cls.students.length > 0) ||
-        (cls.sessions && Object.keys(cls.sessions).length > 0)
+        (cls.sessions && Object.keys(cls.sessions).length > 0) ||
+        (cls.meta && ((cls.meta.course && cls.meta.course !== 'Class 1') || cls.meta.batch || cls.meta.faculty))
       );
     }
 
-    function loadCloudConfig() {
+    function mergeClassStores(localStore, remoteStore) {
+      const localNorm = normalizeMultiClassState(localStore);
+      const remoteNorm = normalizeMultiClassState(remoteStore);
+      const mergedClasses = { ...remoteNorm.classes };
+      Object.entries(localNorm.classes).forEach(([cid, lCls]) => {
+        if (!mergedClasses[cid]) {
+          const isPlaceholder = cid === 'class_1' &&
+            (!lCls.students || lCls.students.length === 0) &&
+            (!lCls.sessions || Object.keys(lCls.sessions).length === 0) &&
+            (!lCls.meta || (!lCls.meta.batch && !lCls.meta.faculty && (!lCls.meta.course || lCls.meta.course === 'Class 1')));
+          if (!isPlaceholder || Object.keys(mergedClasses).length === 0) {
+            mergedClasses[cid] = lCls;
+          }
+        }
+      });
+      const activeId = mergedClasses[localNorm.activeClassId]
+        ? localNorm.activeClassId
+        : (mergedClasses[remoteNorm.activeClassId] ? remoteNorm.activeClassId : Object.keys(mergedClasses)[0]);
+      return { activeClassId: activeId, classes: mergedClasses };
+    }
+
+    async function loadCloudConfig() {
+      // 1. Check URL hash/query params first (for Mobile Sync Link installs)
       try {
-        const raw = localStorage.getItem(CLOUD_CONFIG_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          cloudConfig.url = (parsed.url || '').trim();
-          cloudConfig.key = (parsed.key || '').trim();
+        const hashParams = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+        const searchParams = new URLSearchParams(location.search || '');
+        const u = hashParams.get('syncUrl') || searchParams.get('syncUrl');
+        const k = hashParams.get('syncKey') || searchParams.get('syncKey');
+        if (u && k) {
+          cloudConfig.url = u.trim();
+          cloudConfig.key = k.trim();
+          try { localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig)); } catch (e) {}
+          await saveCloudConfigToIdb(cloudConfig);
+          if (history.replaceState) history.replaceState(null, '', location.pathname);
         }
       } catch (e) {}
+
+      // 2. Fallback to localStorage
+      if (!cloudConfig.url || !cloudConfig.key) {
+        try {
+          const raw = localStorage.getItem(CLOUD_CONFIG_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            cloudConfig.url = (parsed.url || '').trim();
+            cloudConfig.key = (parsed.key || '').trim();
+          }
+        } catch (e) {}
+      }
+
+      // 3. Fallback to IndexedDB (survives mobile Brave PWA restarts)
+      if (!cloudConfig.url || !cloudConfig.key) {
+        const idbCfg = await loadCloudConfigFromIdb();
+        if (idbCfg && idbCfg.url && idbCfg.key) {
+          cloudConfig.url = idbCfg.url.trim();
+          cloudConfig.key = idbCfg.key.trim();
+          try { localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig)); } catch (e) {}
+        }
+      }
+
       const urlEl = document.getElementById('cloud-url');
       const keyEl = document.getElementById('cloud-key');
       if (urlEl) urlEl.value = cloudConfig.url;
@@ -675,17 +731,34 @@
       try {
         localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig));
       } catch (e) {}
+      saveCloudConfigToIdb(cloudConfig);
       if (cloudConfig.url && cloudConfig.key) {
         setCloudStatus('Cloud: Ready', 'ok');
-        scheduleCloudPush();
+        if (!storeHasAnyContent(appStore)) {
+          pullFromCloud(false);
+        } else {
+          scheduleCloudPush();
+        }
       } else {
         setCloudStatus('Cloud: Off', 'idle');
       }
     }
 
+    function copyMobileSyncLink() {
+      if (!cloudConfig.url || !cloudConfig.key) {
+        toast('Enter Sync URL and Secret Key first.');
+        return;
+      }
+      const base = `${location.origin}${location.pathname}`;
+      const magicUrl = `${base}#syncUrl=${encodeURIComponent(cloudConfig.url)}&syncKey=${encodeURIComponent(cloudConfig.key)}`;
+      copyTextToClipboardSafe(magicUrl);
+      toast('Mobile Sync Link copied! Open it in Brave & Add to Home Screen.');
+    }
+
     function clearCloudConfig() {
       cloudConfig = { url: '', key: '' };
       try { localStorage.removeItem(CLOUD_CONFIG_KEY); } catch (e) {}
+      saveCloudConfigToIdb(cloudConfig);
       const urlEl = document.getElementById('cloud-url');
       const keyEl = document.getElementById('cloud-key');
       if (urlEl) urlEl.value = '';
@@ -744,7 +817,7 @@
         }
         const normalizedRemote = normalizeMultiClassState(data);
         if (storeHasAnyContent(normalizedRemote)) {
-          appStore = normalizedRemote;
+          appStore = mergeClassStores(appStore, normalizedRemote);
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appStore)); } catch (e) {}
           saveSnapshotToIdb(appStore);
           syncActiveClassViews();
@@ -785,6 +858,35 @@
         tx.objectStore(IDB_STORE).put(payload, 'latest');
         db.close();
       } catch (e) {}
+    }
+
+    async function saveCloudConfigToIdb(cfg) {
+      try {
+        const db = await openSnapshotDb();
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(cfg, 'cloud_cfg');
+        db.close();
+      } catch (e) {}
+    }
+
+    async function loadCloudConfigFromIdb() {
+      try {
+        const db = await openSnapshotDb();
+        return await new Promise((resolve) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get('cloud_cfg');
+          req.onsuccess = () => {
+            db.close();
+            resolve(req.result || null);
+          };
+          req.onerror = () => {
+            db.close();
+            resolve(null);
+          };
+        });
+      } catch (e) {
+        return null;
+      }
     }
 
     async function loadSnapshotFromIdb() {
@@ -1564,7 +1666,6 @@
         const prevRowStr = Array.isArray(gridRows[r - 1]) ? gridRows[r - 1].join(' ') : '';
         const combinedContext = `${prevRowStr} ${rowStr} ${nextRowStr}`;
 
-        // Check both standalone first cell (e.g. ["TD", "PCMET403", ...]) and inline legend lines
         const candidateAbbrs = [];
         const firstCell = String(row[0] || '').trim().toUpperCase();
         if (/^[A-Z]{2,6}$/.test(firstCell)) candidateAbbrs.push(firstCell);
@@ -1695,7 +1796,6 @@
             y: it.transform[5]
           }));
 
-        // 1. Locate X-centers of Period columns 1..6 from the period header row
         const periodCandidateGroups = [];
         items.forEach(it => {
           if (/^[1-6]$/.test(it.str)) {
@@ -1717,13 +1817,11 @@
           }
         }
 
-        // 2. Locate exact Y coordinates of Day labels (Mon..Sat) anywhere on the left side
         const dayRegex = /^(mon|tue|tues|wed|thu|thur|thurs|fri|sat|monday|tuesday|wednesday|thursday|friday|saturday)$/i;
         const dayMarkers = items
           .filter(it => dayRegex.test(it.str) && it.x < 180)
           .sort((a, b) => b.y - a.y);
 
-        // Build 2D coordinate-mapped rows for every detected Day marker
         if (dayMarkers.length && periodCenters) {
           const minPeriodX = Math.min(...Object.values(periodCenters)) - 35;
           dayMarkers.forEach((dm, dIdx) => {
@@ -1756,7 +1854,6 @@
           });
         }
 
-        // 3. Also extract all text lines (including the bottom Abbreviation Legend table)
         const sortedForLines = [...items].sort((a, b) => (Math.abs(b.y - a.y) > 7 ? b.y - a.y : a.x - b.x));
         const lineGroups = [];
         for (const item of sortedForLines) {
@@ -2164,7 +2261,7 @@
 
     window.addEventListener('DOMContentLoaded', async () => {
       restore();
-      loadCloudConfig();
+      await loadCloudConfig();
       if (!storeHasAnyContent(appStore)) {
         const idbSnap = await loadSnapshotFromIdb();
         if (idbSnap && typeof idbSnap === 'object') {
