@@ -210,20 +210,34 @@
       </div>
 
       <!-- Report Header Details for Active Class -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
         <div>
           <label class="block text-[11px] font-bold text-slate-600 mb-1">Course Code &amp; Name</label>
           <input id="meta-course" type="text" oninput="saveMeta()" placeholder="e.g., MET203 — Mechanics of Fluids" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
         </div>
         <div>
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">Batch / Semester</label>
-          <input id="meta-batch" type="text" oninput="saveMeta()" placeholder="e.g., S3 ME-A" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Branch / Batch</label>
+          <input id="meta-batch" type="text" oninput="saveMeta()" placeholder="e.g., ME-A / CSE-A" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Semester</label>
+          <select id="meta-semester" onchange="saveMeta()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold">
+            <option value="">Select Semester</option>
+            <option value="S1">S1</option>
+            <option value="S2">S2</option>
+            <option value="S3">S3</option>
+            <option value="S4">S4</option>
+            <option value="S5">S5</option>
+            <option value="S6">S6</option>
+            <option value="S7">S7</option>
+            <option value="S8">S8</option>
+          </select>
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-600 mb-1">Course Faculty</label>
           <input id="meta-faculty" type="text" oninput="saveMeta()" placeholder="Enter faculty name" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
         </div>
-        <div class="sm:col-span-3 flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center justify-between gap-2 pt-1">
           <div id="logo-box" class="text-xs text-slate-400">No college logo uploaded</div>
           <div class="flex items-center gap-2">
             <label class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-bold cursor-pointer">
@@ -448,6 +462,7 @@
         meta: {
           course: label,
           batch: '',
+          semester: '',
           faculty: '',
           logoDataUrl: ''
         },
@@ -472,6 +487,7 @@
               meta: {
                 course: '',
                 batch: '',
+                semester: '',
                 faculty: '',
                 logoDataUrl: '',
                 ...(item.meta || {})
@@ -500,6 +516,7 @@
         meta: {
           course: '',
           batch: '',
+          semester: '',
           faculty: '',
           logoDataUrl: '',
           ...(legacy.meta || {})
@@ -1254,12 +1271,12 @@
       }
     });
     console.log(\`[Quick Attendance → Ahalia Odoo] ${dateLabel} (${hourLabel}): Marked \${markedA} Absent (A) and \${markedOD} OD across \${rowMap.size} student rows.\`);
-  }, 150);
+  }, 800);
 })();`;
     }
 
     function getAhaliaOdooBookmarkletHref() {
-      const code = `(async()=>{try{const raw=await navigator.clipboard.readText();const m=raw.match(/AHALIA_ODOO_PAYLOAD:(\\{[\\s\\S]*?\\})\\s*\\*\\//);if(!m){alert('Click "Copy Odoo Auto-Fill" in Quick Attendance first!');return;}const data=JSON.parse(m[1]);const setVal=(el,v)=>{const p=el.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;const s=Object.getOwnPropertyDescriptor(p,'value')?.set;if(s)s.call(el,v);else el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));};if(data.isoDate){const di=document.querySelector('input[type="date"]');if(di&&di.value!==data.isoDate)setVal(di,data.isoDate);}if(data.periodNum){for(const sel of document.querySelectorAll('select')){const mo=Array.from(sel.options).find(o=>new RegExp('\\\\b(?:period|hour|hr)\\\\s*'+data.periodNum+'\\\\b','i').test(o.textContent||o.value));if(mo){if(sel.value!==mo.value)setVal(sel,mo.value);break;}}}setTimeout(()=>{const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const abRegs=new Set(data.ab.map(x=>norm(x.reg)).filter(Boolean));const odRegs=new Set(data.od.map(x=>norm(x.reg)).filter(Boolean));const abNames=new Set(data.ab.map(x=>norm(x.name)).filter(Boolean));const odNames=new Set(data.od.map(x=>norm(x.name)).filter(Boolean));const allBtns=Array.from(document.querySelectorAll('button,[role="button"],label,span,div')).filter(el=>el.children.length===0&&/^(P|A|OD)$/.test(el.textContent.trim()));const rowMap=new Map();allBtns.forEach(btn=>{let box=btn.parentElement;for(let i=0;i<6&&box;i++){const txt=box.innerText||'';if(txt.length>8&&txt.length<260&&/\\bP\\b/.test(txt)&&/\\bA\\b/.test(txt)){if(!rowMap.has(box))rowMap.set(box,{});const lbl=btn.textContent.trim();if(!rowMap.get(box)[lbl])rowMap.get(box)[lbl]=btn;break;}box=box.parentElement;}});let a=0,o=0;rowMap.forEach((btns,rowEl)=>{const lines=(rowEl.innerText||'').split('\\n').map(l=>l.trim()).filter(Boolean);const regLine=lines.find(l=>/^[A-Z]{2,6}\\d{2}[A-Z]{1,4}\\d{2,4}$/i.test(l))||lines[0]||'';const nameLine=lines.find(l=>l!==regLine&&!/^(P|A|OD)$/.test(l))||'';const rKey=norm(regLine),nKey=norm(nameLine);if(btns.P)btns.P.click();if((rKey&&abRegs.has(rKey))||(nKey&&abNames.has(nKey))){if(btns.A){btns.A.click();a++;}}else if((rKey&&odRegs.has(rKey))||(nKey&&odNames.has(nKey))){if(btns.OD){btns.OD.click();o++;}}});const b=document.createElement('div');b.textContent=data.date+' ('+data.hour+'): '+a+' Absent, '+o+' OD ('+rowMap.size+' rows)';b.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:999999;background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;font:700 13px sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)';document.body.appendChild(b);setTimeout(()=>b.remove(),3200);},150);}catch(e){alert('Allow clipboard permission or paste in Console (F12).');}})();`;
+      const code = `(async()=>{try{const raw=await navigator.clipboard.readText();const m=raw.match(/AHALIA_ODOO_PAYLOAD:(\\{[\\s\\S]*?\\})\\s*\\*\\//);if(!m){alert('Click "Copy Odoo Auto-Fill" in Quick Attendance first!');return;}const data=JSON.parse(m[1]);const setVal=(el,v)=>{const p=el.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;const s=Object.getOwnPropertyDescriptor(p,'value')?.set;if(s)s.call(el,v);else el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));};let changed=false;if(data.isoDate){const di=document.querySelector('input[type="date"]');if(di&&di.value!==data.isoDate){setVal(di,data.isoDate);changed=true;}}if(data.periodNum){for(const sel of document.querySelectorAll('select')){const mo=Array.from(sel.options).find(o=>new RegExp('\\\\b(?:period|hour|hr)\\\\s*'+data.periodNum+'\\\\b','i').test(o.textContent||o.value));if(mo){if(sel.value!==mo.value){setVal(sel,mo.value);changed=true;}break;}}}const runMark=(attempt)=>{const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const abRegs=new Set(data.ab.map(x=>norm(x.reg)).filter(Boolean));const odRegs=new Set(data.od.map(x=>norm(x.reg)).filter(Boolean));const abNames=new Set(data.ab.map(x=>norm(x.name)).filter(Boolean));const odNames=new Set(data.od.map(x=>norm(x.name)).filter(Boolean));const allBtns=Array.from(document.querySelectorAll('button,[role="button"],label,span,div')).filter(el=>el.children.length===0&&/^(P|A|OD)$/.test(el.textContent.trim()));if(allBtns.length===0&&attempt<5){setTimeout(()=>runMark(attempt+1),350);return;}const rowMap=new Map();allBtns.forEach(btn=>{let box=btn.parentElement;for(let i=0;i<6&&box;i++){const txt=box.innerText||'';if(txt.length>8&&txt.length<260&&/\\bP\\b/.test(txt)&&/\\bA\\b/.test(txt)){if(!rowMap.has(box))rowMap.set(box,{});const lbl=btn.textContent.trim();if(!rowMap.get(box)[lbl])rowMap.get(box)[lbl]=btn;break;}box=box.parentElement;}});let a=0,o=0;rowMap.forEach((btns,rowEl)=>{const lines=(rowEl.innerText||'').split('\\n').map(l=>l.trim()).filter(Boolean);const regLine=lines.find(l=>/^[A-Z]{2,6}\\d{2}[A-Z]{1,4}\\d{2,4}$/i.test(l))||lines[0]||'';const nameLine=lines.find(l=>l!==regLine&&!/^(P|A|OD)$/.test(l))||'';const rKey=norm(regLine),nKey=norm(nameLine);if(btns.P)btns.P.click();if((rKey&&abRegs.has(rKey))||(nKey&&abNames.has(nKey))){if(btns.A){btns.A.click();a++;}}else if((rKey&&odRegs.has(rKey))||(nKey&&odNames.has(nKey))){if(btns.OD){btns.OD.click();o++;}}});const b=document.createElement('div');b.textContent=data.date+' ('+data.hour+'): '+a+' Absent, '+o+' OD ('+rowMap.size+' rows)';b.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:999999;background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;font:700 13px sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)';document.body.appendChild(b);setTimeout(()=>b.remove(),3200);};setTimeout(()=>runMark(0),changed?800:100);}catch(e){alert('Allow clipboard permission or paste in Console (F12).');}})();`;
       return 'javascript:' + encodeURIComponent(code);
     }
 
@@ -1374,6 +1391,8 @@
     function loadMetaInputs() {
       document.getElementById('meta-course').value = state.meta.course || '';
       document.getElementById('meta-batch').value = state.meta.batch || '';
+      const semEl = document.getElementById('meta-semester');
+      if (semEl) semEl.value = state.meta.semester || '';
       document.getElementById('meta-faculty').value = state.meta.faculty || '';
       renderLogoBox();
     }
@@ -1381,6 +1400,8 @@
     function saveMeta() {
       state.meta.course = document.getElementById('meta-course').value.trim();
       state.meta.batch = document.getElementById('meta-batch').value.trim();
+      const semEl = document.getElementById('meta-semester');
+      if (semEl) state.meta.semester = semEl.value.trim();
       state.meta.faculty = document.getElementById('meta-faculty').value.trim();
       persist();
     }
@@ -1978,7 +1999,18 @@
 
     function getReportTitle() {
       const scope = document.getElementById('rep-scope').value;
-      if (scope === 'month') return `MONTHLY ATTENDANCE REPORT — ${document.getElementById('rep-month').value || ''}`;
+      if (scope === 'month') {
+        const mv = document.getElementById('rep-month').value || '';
+        if (mv && mv.includes('-')) {
+          const [y, m] = mv.split('-').map(Number);
+          const monthNames = [
+            'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
+            'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'
+          ];
+          if (m >= 1 && m <= 12) return `MONTHLY ATTENDANCE REPORT — ${monthNames[m - 1]} ${y}`;
+        }
+        return `MONTHLY ATTENDANCE REPORT — ${mv}`;
+      }
       if (scope === 'day') return `DAILY ATTENDANCE REPORT — ${fmtDMY(document.getElementById('rep-day').value)}`;
       return 'CONSOLIDATED ATTENDANCE REPORT';
     }
@@ -1990,23 +2022,21 @@
       const logoHtml = state.meta.logoDataUrl
         ? `<div style="text-align:center;margin-bottom:6px;"><img src="${state.meta.logoDataUrl}" alt="College Logo" style="width:100%;max-height:105px;object-fit:contain;display:block;margin:0 auto;" /></div>`
         : '';
-      const subParts = [
-        state.meta.course,
-        state.meta.batch,
-        state.meta.faculty ? `Faculty: ${state.meta.faculty}` : '',
-        `Hours Recorded: ${sessions.length}`
-      ].filter(Boolean);
-
       const headerHtml = `
         ${logoHtml}
-        <div style="text-align:center;border-top:1px solid #000;border-bottom:1px solid #000;padding:5px 0;margin-bottom:8px;">
-          <div style="font-size:13px;font-weight:800;">${title}</div>
-          <div style="font-size:10.5px;">${subParts.join(' | ')}</div>
+        <div style="text-align:center;border-top:1.5px solid #000;border-bottom:1.5px solid #000;padding:8px 4px;margin-bottom:10px;line-height:1.55;">
+          <div style="font-size:17px;font-weight:800;margin-bottom:4px;">${title}</div>
+          <div style="font-size:13.5px;font-weight:700;margin-bottom:2px;">Course: ${state.meta.course || '-'}</div>
+          <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:8px;font-size:13px;font-weight:700;">
+            <span style="text-align:left;">Branch: ${state.meta.batch || '-'}</span>
+            <span style="text-align:center;">Semester: ${state.meta.semester || '-'}</span>
+            <span style="text-align:right;">Faculty: ${state.meta.faculty || '-'}</span>
+          </div>
         </div>
       `;
 
       const sessionCols = layout === 'detailed'
-        ? sessions.map(s => `<th style="border:1px solid #000;padding:4px;">${fmtDMY(s.date)}<br/>${s.hour}</th>`).join('')
+        ? sessions.map(s => `<th style="border:1px solid #000;padding:5px;">${fmtDMY(s.date)}<br/>${s.hour}</th>`).join('')
         : '';
 
       const bodyRows = state.students.map((stu, idx) => {
@@ -2019,42 +2049,42 @@
           if (raw === 'P' || raw === 'OD') present++;
           if (raw === 'A') absent++;
           return layout === 'detailed'
-            ? `<td style="border:1px solid #000;padding:4px;text-align:center;font-weight:700;color:${raw === 'A' ? '#dc2626' : '#000'};">${fmtMark(raw)}</td>`
+            ? `<td style="border:1px solid #000;padding:5px;text-align:center;font-weight:700;color:${raw === 'A' ? '#dc2626' : '#000'};">${fmtMark(raw)}</td>`
             : '';
         }).join('');
         const pct = marked ? ((present / marked) * 100).toFixed(1) + '%' : '';
         return `
           <tr>
-            <td style="border:1px solid #000;padding:4px;text-align:center;">${stu.roll || idx + 1}</td>
-            <td style="border:1px solid #000;padding:4px;text-align:center;font-family:monospace;">${stu.regNo || '-'}</td>
-            <td style="border:1px solid #000;padding:4px;">${stu.name}</td>
+            <td style="border:1px solid #000;padding:5px;text-align:center;">${stu.roll || idx + 1}</td>
+            <td style="border:1px solid #000;padding:5px;text-align:center;font-family:monospace;">${stu.regNo || '-'}</td>
+            <td style="border:1px solid #000;padding:5px;">${stu.name}</td>
             ${cells}
-            <td style="border:1px solid #000;padding:4px;text-align:center;">${marked ? present : ''}</td>
-            <td style="border:1px solid #000;padding:4px;text-align:center;">${marked ? absent : ''}</td>
-            <td style="border:1px solid #000;padding:4px;text-align:center;font-weight:700;">${marked ? `${present}/${marked}` : ''}</td>
-            <td style="border:1px solid #000;padding:4px;text-align:center;font-weight:700;">${pct}</td>
+            <td style="border:1px solid #000;padding:5px;text-align:center;">${marked ? present : ''}</td>
+            <td style="border:1px solid #000;padding:5px;text-align:center;">${marked ? absent : ''}</td>
+            <td style="border:1px solid #000;padding:5px;text-align:center;font-weight:700;">${marked ? `${present}/${marked}` : ''}</td>
+            <td style="border:1px solid #000;padding:5px;text-align:center;font-weight:700;">${pct}</td>
           </tr>
         `;
       }).join('');
 
       return `
         ${headerHtml}
-        <table style="width:100%;border-collapse:collapse;font-size:10px;background:#fff;">
+        <table style="width:100%;border-collapse:collapse;font-size:11.5px;background:#fff;">
           <thead>
             <tr>
-              <th style="border:1px solid #000;padding:4px;">Sl.</th>
-              <th style="border:1px solid #000;padding:4px;">Reg No</th>
-              <th style="border:1px solid #000;padding:4px;text-align:left;">Student Name</th>
+              <th style="border:1px solid #000;padding:5px;">Sl.</th>
+              <th style="border:1px solid #000;padding:5px;">Reg No</th>
+              <th style="border:1px solid #000;padding:5px;text-align:center;">Student Name</th>
               ${sessionCols}
-              <th style="border:1px solid #000;padding:4px;">Present</th>
-              <th style="border:1px solid #000;padding:4px;">Absent</th>
-              <th style="border:1px solid #000;padding:4px;">Total</th>
-              <th style="border:1px solid #000;padding:4px;">%</th>
+              <th style="border:1px solid #000;padding:5px;">Present</th>
+              <th style="border:1px solid #000;padding:5px;">Absent</th>
+              <th style="border:1px solid #000;padding:5px;">Total</th>
+              <th style="border:1px solid #000;padding:5px;">%</th>
             </tr>
           </thead>
           <tbody>${bodyRows}</tbody>
         </table>
-        <div style="margin-top:16px;text-align:right;font-size:10.5px;font-weight:700;">
+        <div style="margin-top:18px;text-align:right;font-size:12px;font-weight:700;">
           Course Faculty: ${state.meta.faculty || '____________________'}
         </div>
       `;
@@ -2138,16 +2168,19 @@
 
         doc.setLineWidth(0.35);
         doc.line(14, y, pageW - 14, y);
-        y += 5;
+        y += 6.5;
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
+        doc.setFontSize(14.5);
         doc.text(getReportTitle(), pageW / 2, y, { align: 'center' });
-        y += 4.5;
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(8.5);
-        const sub = [state.meta.course, state.meta.batch, state.meta.faculty ? `Faculty: ${state.meta.faculty}` : '', `Hours: ${sessions.length}`].filter(Boolean).join(' | ');
-        doc.text(sub, pageW / 2, y, { align: 'center' });
-        y += 3;
+        y += 6;
+        doc.setFontSize(11.5);
+        doc.text(`Course: ${state.meta.course || '-'}`, pageW / 2, y, { align: 'center' });
+        y += 6;
+        doc.setFontSize(10.5);
+        doc.text(`Branch: ${state.meta.batch || '-'}`, 14, y, { align: 'left' });
+        doc.text(`Semester: ${state.meta.semester || '-'}`, pageW / 2, y, { align: 'center' });
+        doc.text(`Faculty: ${state.meta.faculty || '-'}`, pageW - 14, y, { align: 'right' });
+        y += 4;
         doc.line(14, y, pageW - 14, y);
 
         const headRow = [
@@ -2184,13 +2217,17 @@
         });
 
         doc.autoTable({
-          startY: y + 4,
+          startY: y + 4.5,
           head: [headRow],
           body: bodyRows,
           theme: 'plain',
-          styles: { lineColor: [0, 0, 0], lineWidth: 0.2, halign: 'center', fontSize: layout === 'detailed' ? 7.5 : 8.5, textColor: [0, 0, 0] },
+          styles: { lineColor: [0, 0, 0], lineWidth: 0.2, halign: 'center', fontSize: layout === 'detailed' ? 9 : 10, textColor: [0, 0, 0], cellPadding: 2.2 },
+          headStyles: { fontStyle: 'bold', fontSize: layout === 'detailed' ? 9 : 10.5, halign: 'center' },
           columnStyles: { 2: { halign: 'left' } },
           didParseCell: d => {
+            if (d.section === 'head' && d.column.index === 2) {
+              d.cell.styles.halign = 'center';
+            }
             if (d.section === 'body' && d.cell.raw === 'AB') {
               d.cell.styles.textColor = [220, 38, 38];
               d.cell.styles.fontStyle = 'bold';
@@ -2198,9 +2235,9 @@
           }
         });
 
-        const endY = doc.lastAutoTable.finalY + 12;
+        const endY = doc.lastAutoTable.finalY + 14;
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(9);
+        doc.setFontSize(11);
         doc.text(`Course Faculty: ${state.meta.faculty || '____________________'}`, pageW - 14, endY, { align: 'right' });
         doc.save(`${getSafeFilePrefix()}_Consolidated_Report.pdf`);
       } catch (e) {
