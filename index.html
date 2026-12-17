@@ -1137,89 +1137,89 @@
       const [date, hour] = key.split('__');
       const sess = state.sessions[key];
       copiedHourData = {
-        topic: sess ? (sess.topic || '') : '',
-        records: sess ? { ...(sess.records || {}) } : {}
-      };
-      const pasteBtn = document.getElementById('btn-paste-hour');
-      pasteBtn.disabled = false;
-      pasteBtn.textContent = `Paste (${hour})`;
-      toast(`Copied ${fmtDMY(date)} (${hour}). Pick target hour and click Paste.`);
-    }
-
-    function pasteHourAttendance() {
-      if (!copiedHourData) return;
-      const key = getSessionKey();
-      const [date, hour] = key.split('__');
-      state.sessions[key] = {
-        date,
-        hour,
-        topic: copiedHourData.topic,
-        records: { ...copiedHourData.records }
-      };
-      persist();
-      loadCurrentSession();
-      toast(`Pasted into ${fmtDMY(date)} (${hour}).`);
-    }
-
-    function deleteHourAttendance() {
-      const key = getSessionKey();
-      const [date, hour] = key.split('__');
-      delete state.sessions[key];
-      persist();
-      loadCurrentSession();
-      toast(`Deleted ${fmtDMY(date)} (${hour}).`);
-    }
-
-    function buildAhaliaOdooConsoleScript(absentList, odList, dateLabel, hourLabel) {
-      const payload = JSON.stringify({ date: dateLabel, hour: hourLabel, ab: absentList, od: odList });
+    function buildAhaliaOdooConsoleScript(absentList, odList, dateLabel, hourLabel, isoDate) {
+      const periodNum = (String(hourLabel || '').match(/\d+/) || [''])[0];
+      const payload = JSON.stringify({ date: dateLabel, isoDate: isoDate || '', hour: hourLabel, periodNum, ab: absentList, od: odList });
       return `/* AHALIA_ODOO_PAYLOAD:${payload} */
 (() => {
   const data = ${payload};
-  const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const abRegs = new Set(data.ab.map(x => norm(x.reg)).filter(Boolean));
-  const odRegs = new Set(data.od.map(x => norm(x.reg)).filter(Boolean));
-  const abNames = new Set(data.ab.map(x => norm(x.name)).filter(Boolean));
-  const odNames = new Set(data.od.map(x => norm(x.name)).filter(Boolean));
+  const setReactVal = (el, val) => {
+    const proto = el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+    const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+    if (setter) setter.call(el, val); else el.value = val;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  };
 
-  const allBtns = Array.from(document.querySelectorAll('button, [role="button"], label, span, div'))
-    .filter(el => el.children.length === 0 && /^(P|A|OD)$/.test(el.textContent.trim()));
+  // 1. Auto-set Date input (YYYY-MM-DD)
+  if (data.isoDate) {
+    const dateInput = document.querySelector('input[type="date"]');
+    if (dateInput && dateInput.value !== data.isoDate) {
+      setReactVal(dateInput, data.isoDate);
+    }
+  }
 
-  const rowMap = new Map();
-  allBtns.forEach(btn => {
-    let box = btn.parentElement;
-    for (let i = 0; i < 6 && box; i++) {
-      const txt = box.innerText || '';
-      if (txt.length > 8 && txt.length < 260 && /\\bP\\b/.test(txt) && /\\bA\\b/.test(txt)) {
-        if (!rowMap.has(box)) rowMap.set(box, {});
-        const label = btn.textContent.trim();
-        if (!rowMap.get(box)[label]) rowMap.get(box)[label] = btn;
+  // 2. Auto-select Period / Hour dropdown
+  if (data.periodNum) {
+    const selects = Array.from(document.querySelectorAll('select'));
+    for (const sel of selects) {
+      const opts = Array.from(sel.options);
+      const match = opts.find(o => new RegExp('\\\\b(?:period|hour|hr)\\\\s*' + data.periodNum + '\\\\b', 'i').test(o.textContent || o.value));
+      if (match) {
+        if (sel.value !== match.value) setReactVal(sel, match.value);
         break;
       }
-      box = box.parentElement;
     }
-  });
+  }
 
-  let markedA = 0, markedOD = 0;
-  rowMap.forEach((btns, rowEl) => {
-    const lines = (rowEl.innerText || '').split('\\n').map(l => l.trim()).filter(Boolean);
-    const regLine = lines.find(l => /^[A-Z]{2,6}\\d{2}[A-Z]{1,4}\\d{2,4}$/i.test(l)) || lines[0] || '';
-    const nameLine = lines.find(l => l !== regLine && !/^(P|A|OD)$/.test(l)) || '';
-    const rKey = norm(regLine);
-    const nKey = norm(nameLine);
+  // 3. Mark Absentees (A) and OD after brief delay in case Date/Period triggers a refresh
+  setTimeout(() => {
+    const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const abRegs = new Set(data.ab.map(x => norm(x.reg)).filter(Boolean));
+    const odRegs = new Set(data.od.map(x => norm(x.reg)).filter(Boolean));
+    const abNames = new Set(data.ab.map(x => norm(x.name)).filter(Boolean));
+    const odNames = new Set(data.od.map(x => norm(x.name)).filter(Boolean));
 
-    if (btns.P) btns.P.click();
-    if ((rKey && abRegs.has(rKey)) || (nKey && abNames.has(nKey))) {
-      if (btns.A) { btns.A.click(); markedA++; }
-    } else if ((rKey && odRegs.has(rKey)) || (nKey && odNames.has(nKey))) {
-      if (btns.OD) { btns.OD.click(); markedOD++; }
-    }
-  });
-  console.log(\`[Quick Attendance → Ahalia Odoo] ${dateLabel} (${hourLabel}): Marked \${markedA} Absent (A) and \${markedOD} OD across \${rowMap.size} student rows.\`);
+    const allBtns = Array.from(document.querySelectorAll('button, [role="button"], label, span, div'))
+      .filter(el => el.children.length === 0 && /^(P|A|OD)$/.test(el.textContent.trim()));
+
+    const rowMap = new Map();
+    allBtns.forEach(btn => {
+      let box = btn.parentElement;
+      for (let i = 0; i < 6 && box; i++) {
+        const txt = box.innerText || '';
+        if (txt.length > 8 && txt.length < 260 && /\\bP\\b/.test(txt) && /\\bA\\b/.test(txt)) {
+          if (!rowMap.has(box)) rowMap.set(box, {});
+          const label = btn.textContent.trim();
+          if (!rowMap.get(box)[label]) rowMap.get(box)[label] = btn;
+          break;
+        }
+        box = box.parentElement;
+      }
+    });
+
+    let markedA = 0, markedOD = 0;
+    rowMap.forEach((btns, rowEl) => {
+      const lines = (rowEl.innerText || '').split('\\n').map(l => l.trim()).filter(Boolean);
+      const regLine = lines.find(l => /^[A-Z]{2,6}\\d{2}[A-Z]{1,4}\\d{2,4}$/i.test(l)) || lines[0] || '';
+      const nameLine = lines.find(l => l !== regLine && !/^(P|A|OD)$/.test(l)) || '';
+      const rKey = norm(regLine);
+      const nKey = norm(nameLine);
+
+      if (btns.P) btns.P.click();
+      if ((rKey && abRegs.has(rKey)) || (nKey && abNames.has(nKey))) {
+        if (btns.A) { btns.A.click(); markedA++; }
+      } else if ((rKey && odRegs.has(rKey)) || (nKey && odNames.has(nKey))) {
+        if (btns.OD) { btns.OD.click(); markedOD++; }
+      }
+    });
+    console.log(\`[Quick Attendance → Ahalia Odoo] ${dateLabel} (${hourLabel}): Marked \${markedA} Absent (A) and \${markedOD} OD across \${rowMap.size} student rows.\`);
+  }, 150);
 })();`;
     }
 
     function getAhaliaOdooBookmarkletHref() {
-      const code = `(async()=>{try{const raw=await navigator.clipboard.readText();const m=raw.match(/AHALIA_ODOO_PAYLOAD:(\\{[\\s\\S]*?\\})\\s*\\*\\//);if(!m){alert('Click "Copy Odoo Auto-Fill" in Quick Attendance first!');return;}const data=JSON.parse(m[1]);const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const abRegs=new Set(data.ab.map(x=>norm(x.reg)).filter(Boolean));const odRegs=new Set(data.od.map(x=>norm(x.reg)).filter(Boolean));const abNames=new Set(data.ab.map(x=>norm(x.name)).filter(Boolean));const odNames=new Set(data.od.map(x=>norm(x.name)).filter(Boolean));const allBtns=Array.from(document.querySelectorAll('button,[role="button"],label,span,div')).filter(el=>el.children.length===0&&/^(P|A|OD)$/.test(el.textContent.trim()));const rowMap=new Map();allBtns.forEach(btn=>{let box=btn.parentElement;for(let i=0;i<6&&box;i++){const txt=box.innerText||'';if(txt.length>8&&txt.length<260&&/\\bP\\b/.test(txt)&&/\\bA\\b/.test(txt)){if(!rowMap.has(box))rowMap.set(box,{});const lbl=btn.textContent.trim();if(!rowMap.get(box)[lbl])rowMap.get(box)[lbl]=btn;break;}box=box.parentElement;}});let a=0,o=0;rowMap.forEach((btns,rowEl)=>{const lines=(rowEl.innerText||'').split('\\n').map(l=>l.trim()).filter(Boolean);const regLine=lines.find(l=>/^[A-Z]{2,6}\\d{2}[A-Z]{1,4}\\d{2,4}$/i.test(l))||lines[0]||'';const nameLine=lines.find(l=>l!==regLine&&!/^(P|A|OD)$/.test(l))||'';const rKey=norm(regLine),nKey=norm(nameLine);if(btns.P)btns.P.click();if((rKey&&abRegs.has(rKey))||(nKey&&abNames.has(nKey))){if(btns.A){btns.A.click();a++;}}else if((rKey&&odRegs.has(rKey))||(nKey&&odNames.has(nKey))){if(btns.OD){btns.OD.click();o++;}}});const b=document.createElement('div');b.textContent='Auto-Filled: '+a+' Absent, '+o+' OD ('+rowMap.size+' rows)';b.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:999999;background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;font:700 13px sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)';document.body.appendChild(b);setTimeout(()=>b.remove(),3200);}catch(e){alert('Allow clipboard permission or paste in Console (F12).');}})();`;
+      const code = `(async()=>{try{const raw=await navigator.clipboard.readText();const m=raw.match(/AHALIA_ODOO_PAYLOAD:(\\{[\\s\\S]*?\\})\\s*\\*\\//);if(!m){alert('Click "Copy Odoo Auto-Fill" in Quick Attendance first!');return;}const data=JSON.parse(m[1]);const setVal=(el,v)=>{const p=el.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;const s=Object.getOwnPropertyDescriptor(p,'value')?.set;if(s)s.call(el,v);else el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));};if(data.isoDate){const di=document.querySelector('input[type="date"]');if(di&&di.value!==data.isoDate)setVal(di,data.isoDate);}if(data.periodNum){for(const sel of document.querySelectorAll('select')){const mo=Array.from(sel.options).find(o=>new RegExp('\\\\b(?:period|hour|hr)\\\\s*'+data.periodNum+'\\\\b','i').test(o.textContent||o.value));if(mo){if(sel.value!==mo.value)setVal(sel,mo.value);break;}}}setTimeout(()=>{const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const abRegs=new Set(data.ab.map(x=>norm(x.reg)).filter(Boolean));const odRegs=new Set(data.od.map(x=>norm(x.reg)).filter(Boolean));const abNames=new Set(data.ab.map(x=>norm(x.name)).filter(Boolean));const odNames=new Set(data.od.map(x=>norm(x.name)).filter(Boolean));const allBtns=Array.from(document.querySelectorAll('button,[role="button"],label,span,div')).filter(el=>el.children.length===0&&/^(P|A|OD)$/.test(el.textContent.trim()));const rowMap=new Map();allBtns.forEach(btn=>{let box=btn.parentElement;for(let i=0;i<6&&box;i++){const txt=box.innerText||'';if(txt.length>8&&txt.length<260&&/\\bP\\b/.test(txt)&&/\\bA\\b/.test(txt)){if(!rowMap.has(box))rowMap.set(box,{});const lbl=btn.textContent.trim();if(!rowMap.get(box)[lbl])rowMap.get(box)[lbl]=btn;break;}box=box.parentElement;}});let a=0,o=0;rowMap.forEach((btns,rowEl)=>{const lines=(rowEl.innerText||'').split('\\n').map(l=>l.trim()).filter(Boolean);const regLine=lines.find(l=>/^[A-Z]{2,6}\\d{2}[A-Z]{1,4}\\d{2,4}$/i.test(l))||lines[0]||'';const nameLine=lines.find(l=>l!==regLine&&!/^(P|A|OD)$/.test(l))||'';const rKey=norm(regLine),nKey=norm(nameLine);if(btns.P)btns.P.click();if((rKey&&abRegs.has(rKey))||(nKey&&abNames.has(nKey))){if(btns.A){btns.A.click();a++;}}else if((rKey&&odRegs.has(rKey))||(nKey&&odNames.has(nKey))){if(btns.OD){btns.OD.click();o++;}}});const b=document.createElement('div');b.textContent=data.date+' ('+data.hour+'): '+a+' Absent, '+o+' OD ('+rowMap.size+' rows)';b.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:999999;background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;font:700 13px sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)';document.body.appendChild(b);setTimeout(()=>b.remove(),3200);},150);}catch(e){alert('Allow clipboard permission or paste in Console (F12).');}})();`;
       return 'javascript:' + encodeURIComponent(code);
     }
 
@@ -1254,7 +1254,7 @@
         else if (st === 'OD') odList.push({ reg: s.regNo || '', name: s.name || '' });
       });
 
-      const scriptText = buildAhaliaOdooConsoleScript(absentList, odList, fmtDMY(date), hour);
+      const scriptText = buildAhaliaOdooConsoleScript(absentList, odList, fmtDMY(date), hour, date);
       copyTextToClipboardSafe(scriptText);
 
       const banner = document.getElementById('odoo-summary-banner');
