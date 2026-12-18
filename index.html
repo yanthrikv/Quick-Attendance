@@ -97,6 +97,7 @@
         <button type="button" onclick="markAllStudents('A')" class="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-extrabold">All AB</button>
         <button type="button" onclick="copyHourAttendance()" class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-xs font-extrabold">Copy Attendance</button>
         <button type="button" id="btn-paste-hour" onclick="pasteHourAttendance()" disabled class="px-3 py-2 rounded-xl bg-amber-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-extrabold">Paste Attendance</button>
+        <button type="button" onclick="jumpToEditHistory()" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold">Edit Attendance</button>
         <button type="button" onclick="deleteHourAttendance()" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Delete Hour</button>
         <button type="button" onclick="copyOdooAutoFillScript()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">Copy Odoo Auto-Fill</button>
       </div>
@@ -116,6 +117,15 @@
       </div>
 
       <div id="attendance-rows" class="space-y-2"></div>
+
+      <!-- Previously Marked Sessions (Quick Edit) -->
+      <div id="edit-history-section" class="pt-3 border-t border-slate-200 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-xs font-extrabold text-slate-800">Marked Attendance History (Click Edit to Modify)</h3>
+          <span id="recorded-sessions-count" class="text-[11px] font-bold text-slate-500">0 hours recorded</span>
+        </div>
+        <div id="recorded-sessions-list" class="max-h-56 overflow-y-auto space-y-1.5"></div>
+      </div>
     </section>
 
     <!-- 2. STUDENTS, CLASS DETAILS, TIMETABLE & CLOUD SYNC -->
@@ -350,6 +360,28 @@
     const IDB_STORE = 'snapshots';
     const ALL_HOURS = ['Hour 1', 'Hour 2', 'Hour 3', 'Hour 4', 'Hour 5', 'Hour 6', 'Remedial'];
     const loadedLibs = {};
+
+    (function attachPwaManifest() {
+      try {
+        const manifest = {
+          name: 'Quick Classroom Attendance',
+          short_name: 'Attendance',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#0f172a',
+          theme_color: '#0f172a',
+          icons: [{
+            src: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#4f46e5"/><text x="96" y="118" font-family="Arial" font-size="68" font-weight="bold" fill="white" text-anchor="middle">ATT</text></svg>'),
+            sizes: '192x192',
+            type: 'image/svg+xml'
+          }]
+        };
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
+        document.head.appendChild(link);
+      } catch (e) {}
+    })();
 
     function loadLib(url) {
       if (loadedLibs[url]) return loadedLibs[url];
@@ -1037,6 +1069,16 @@
       persist(); loadCurrentSession(); toast('Deleted hour.');
     }
 
+    function jumpToEditHistory() {
+      const section = document.getElementById('edit-history-section');
+      if (section) {
+        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        section.classList.add('ring-2', 'ring-sky-400', 'rounded-xl', 'p-2');
+        setTimeout(() => section.classList.remove('ring-2', 'ring-sky-400', 'rounded-xl', 'p-2'), 1600);
+      }
+      toast('Select any marked date/hour below and click Edit.');
+    }
+
     function renderAttendanceRows(explicitSess) {
       const sess = explicitSess || state.sessions[getSessionKey()] || { records: {} };
       const records = sess.records || {};
@@ -1051,6 +1093,8 @@
       document.getElementById('count-absent').textContent = ab;
       document.getElementById('count-od').textContent = od;
       document.getElementById('count-unmarked').textContent = unmarked;
+
+      renderRecordedSessionsList();
 
       const box = document.getElementById('attendance-rows');
       if (!state.students.length) {
@@ -1071,6 +1115,69 @@
             <button type="button" onclick="setStudentMark('${s.id}','P')" class="h-10 rounded-xl text-xs font-extrabold ${st === 'P' ? 'bg-emerald-600 text-white shadow' : 'bg-slate-100 text-slate-700'}">P</button>
             <button type="button" onclick="setStudentMark('${s.id}','A')" class="h-10 rounded-xl text-xs font-extrabold ${st === 'A' ? 'bg-rose-600 text-white shadow' : 'bg-slate-100 text-slate-700'}">AB</button>
             <button type="button" onclick="setStudentMark('${s.id}','OD')" class="h-10 rounded-xl text-xs font-extrabold ${st === 'OD' ? 'bg-amber-500 text-white shadow' : 'bg-slate-100 text-slate-700'}">OD</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function editRecordedSession(date, hour) {
+      const dateEl = document.getElementById('att-date');
+      const hourEl = document.getElementById('att-hour');
+      if (dateEl) dateEl.value = date;
+      populateHourDropdown(false);
+      if (hourEl) {
+        if (!Array.from(hourEl.options).some(o => o.value === hour)) {
+          const opt = document.createElement('option');
+          opt.value = hour;
+          opt.textContent = hour;
+          hourEl.appendChild(opt);
+        }
+        hourEl.value = hour;
+      }
+      loadCurrentSession();
+      document.getElementById('tab-mark')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      toast(`Editing ${fmtDMY(date)} (${hour}). Tap P / AB / OD to update.`);
+    }
+
+    function deleteRecordedSessionByKey(key) {
+      delete state.sessions[key];
+      persist();
+      loadCurrentSession();
+      toast('Deleted recorded session.');
+    }
+
+    function renderRecordedSessionsList() {
+      const box = document.getElementById('recorded-sessions-list');
+      const countEl = document.getElementById('recorded-sessions-count');
+      if (!box) return;
+      const sessions = Object.entries(state.sessions || {})
+        .filter(([, s]) => hasAnyMark(s))
+        .sort((a, b) => `${b[1].date}__${b[1].hour}`.localeCompare(`${a[1].date}__${a[1].hour}`, undefined, { numeric: true }));
+      if (countEl) countEl.textContent = `${sessions.length} hour${sessions.length === 1 ? '' : 's'} recorded`;
+      if (!sessions.length) {
+        box.innerHTML = `<div class="rounded-xl border border-dashed border-slate-300 p-3 text-center text-[11px] text-slate-500">No attendance marked for this class yet.</div>`;
+        return;
+      }
+      const activeKey = getSessionKey();
+      box.innerHTML = sessions.map(([key, s]) => {
+        let p = 0, a = 0, o = 0;
+        state.students.forEach(stu => {
+          const v = resolveMark(s, stu.id);
+          if (v === 'P') p++;
+          else if (v === 'A') a++;
+          else if (v === 'OD') o++;
+        });
+        const isEditing = key === activeKey;
+        return `<div class="p-2 rounded-xl border ${isEditing ? 'bg-indigo-50 border-indigo-300' : 'bg-slate-50 border-slate-200'} flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="min-w-0">
+            <span class="font-extrabold text-slate-900">${fmtDMY(s.date)}</span>
+            <span class="ml-1 px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 text-[10px] font-bold">${s.hour}</span>
+            <span class="ml-1.5 text-[11px] text-slate-600">P:${p} • AB:${a}${o ? ` • OD:${o}` : ''}</span>
+            ${s.topic ? `<div class="text-[10px] text-slate-500 truncate">${s.topic}</div>` : ''}
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="editRecordedSession('${s.date}','${s.hour}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">${isEditing ? 'Editing' : 'Edit'}</button>
+            <button type="button" onclick="deleteRecordedSessionByKey('${key}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">Del</button>
           </div>
         </div>`;
       }).join('');
