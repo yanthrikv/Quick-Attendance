@@ -17,25 +17,19 @@
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
-  <!-- Compact App Header -->
+  <!-- Top Header -->
   <header class="bg-slate-900 text-white px-4 py-3 shadow-md sticky top-0 z-30">
     <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
       <div class="min-w-0">
         <h1 class="text-sm sm:text-base font-extrabold tracking-tight">Quick Classroom Attendance</h1>
-        <p id="header-meta" class="text-[11px] text-slate-300 truncate">Daily Attendance • Multi-Class • Consolidated Report</p>
+        <p id="header-meta" class="text-[11px] text-slate-300 truncate">Daily Attendance • Multi-Class • Leave Logger</p>
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
         <button type="button" id="cloud-status-badge" onclick="openCloudSetup()" title="Click to configure or sync Google Drive" class="text-[11px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold cursor-pointer">Cloud: Off</button>
         <span id="autosave-label" class="hidden sm:inline-block text-[11px] text-emerald-300 font-medium mr-1">Ready</span>
-        <button type="button" id="btn-auto-backup" onclick="toggleAutoBackup()" class="px-2.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">
-          Auto-Backup: Off
-        </button>
-        <button type="button" onclick="saveSelfContainedHtml()" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">
-          Save Copy
-        </button>
-        <button type="button" onclick="exportBackupJson()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-indigo-300 text-xs font-bold">
-          Backup
-        </button>
+        <button type="button" id="btn-auto-backup" onclick="toggleAutoBackup()" class="px-2.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">Auto-Backup: Off</button>
+        <button type="button" onclick="saveSelfContainedHtml()" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Save Copy</button>
+        <button type="button" onclick="exportBackupJson()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-indigo-300 text-xs font-bold">Backup</button>
         <label class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 text-xs font-bold cursor-pointer">
           Restore
           <input type="file" accept=".json" onchange="importBackupJson(event)" class="hidden" />
@@ -43,35 +37,26 @@
       </div>
     </div>
 
-    <!-- Active Class / Subject Switcher Bar -->
+    <!-- Class / Subject Switcher -->
     <div class="max-w-4xl mx-auto mt-2.5 pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-1.5 flex-1 min-w-[220px]">
         <span class="text-[11px] font-bold text-slate-400 shrink-0">Class / Subject:</span>
         <select id="class-switcher" onchange="switchActiveClass(this.value)" class="flex-1 min-w-[160px] rounded-xl bg-slate-800 border border-slate-700 text-white px-2.5 py-1.5 text-xs font-extrabold"></select>
       </div>
       <div class="flex items-center gap-1.5">
-        <button type="button" onclick="createNewClass()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">
-          + New Class
-        </button>
-        <button type="button" id="btn-delete-class" onclick="deleteActiveClassTwoStep()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-700 border border-slate-700 text-rose-300 hover:text-white text-xs font-bold">
-          Delete Class
-        </button>
+        <button type="button" onclick="createNewClass()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">+ New Class</button>
+        <button type="button" id="btn-delete-class" onclick="deleteActiveClassTwoStep()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-700 border border-slate-700 text-rose-300 hover:text-white text-xs font-bold">Delete Class</button>
       </div>
     </div>
   </header>
 
-  <!-- 3-Tab Switcher -->
+  <!-- 4-Tab Navigation -->
   <nav class="bg-white border-b border-slate-200 sticky top-[104px] z-20 px-3 py-2">
-    <div class="max-w-4xl mx-auto grid grid-cols-3 gap-2">
-      <button type="button" data-tab="mark" onclick="switchTab('mark')" class="tab-btn py-2 px-2 rounded-xl text-xs font-extrabold transition bg-indigo-600 text-white">
-        1. Daily Attendance
-      </button>
-      <button type="button" data-tab="students" onclick="switchTab('students')" class="tab-btn py-2 px-2 rounded-xl text-xs font-extrabold transition bg-slate-100 text-slate-700">
-        2. Students (<span id="nav-student-count">0</span>)
-      </button>
-      <button type="button" data-tab="report" onclick="switchTab('report')" class="tab-btn py-2 px-2 rounded-xl text-xs font-extrabold transition bg-slate-100 text-slate-700">
-        3. Consolidated Report
-      </button>
+    <div class="max-w-4xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <button type="button" data-tab="mark" onclick="switchTab('mark')" class="tab-btn py-2 px-2 rounded-xl text-xs font-extrabold transition bg-indigo-600 text-white">1. Daily Attendance</button>
+      <button type="button" data-tab="students" onclick="switchTab('students')" class="tab-btn py-2 px-2 rounded-xl text-xs font-extrabold transition bg-slate-100 text-slate-700">2. Students (<span id="nav-student-count">0</span>)</button>
+      <button type="button" data-tab="report" onclick="switchTab('report')" class="tab-btn py-2 px-2 rounded-xl text-xs font-extrabold transition bg-slate-100 text-slate-700">3. Reports</button>
+      <button type="button" data-tab="leave" onclick="switchTab('leave')" class="tab-btn py-2 px-2 rounded-xl text-xs font-extrabold transition bg-slate-100 text-slate-700">4. Leave Logger</button>
     </div>
   </nav>
 
@@ -83,30 +68,19 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-base font-extrabold text-slate-900">Mark Daily Attendance</h2>
-          <p class="text-[11px] text-slate-500">Unmarked hours stay blank in reports; marking any AB/OD marks others Present</p>
+          <p class="text-[11px] text-slate-500">Dropdown filters to your scheduled timetable hours and hides handed-over leave hours.</p>
         </div>
-        <span id="live-tally" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold">
-          Present: 0 | Absent: 0 | OD: 0
-        </span>
+        <span id="live-tally" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold">Present: 0 | Absent: 0 | OD: 0</span>
       </div>
 
-      <!-- Date, Hour (1-6) & Topic -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
         <div>
           <label class="block text-[11px] font-bold text-slate-600 mb-1">Date</label>
           <input id="att-date" type="date" onchange="onDateChanged()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold" />
         </div>
         <div>
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">Hour (Max 6 / Day)</label>
-          <select id="att-hour" onchange="loadCurrentSession()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold">
-            <option>Hour 1</option>
-            <option>Hour 2</option>
-            <option>Hour 3</option>
-            <option>Hour 4</option>
-            <option>Hour 5</option>
-            <option>Hour 6</option>
-            <option>Remedial</option>
-          </select>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Hour / Period</label>
+          <select id="att-hour" onchange="loadCurrentSession()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold"></select>
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-600 mb-1">Topic (Optional)</label>
@@ -114,78 +88,60 @@
         </div>
       </div>
 
-      <!-- Action Strip -->
+      <!-- Leave Banner -->
+      <div id="att-leave-banner" class="hidden rounded-xl bg-amber-50 border border-amber-300 px-3.5 py-2.5 text-xs text-amber-950 font-semibold"></div>
+
+      <!-- Action Buttons -->
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="markAllStudents('P')" class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-extrabold">
-          All P
-        </button>
-        <button type="button" onclick="markAllStudents('A')" class="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-extrabold">
-          All AB
-        </button>
-        <button type="button" onclick="copyHourAttendance()" class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-xs font-extrabold">
-          Copy Attendance
-        </button>
-        <button type="button" id="btn-paste-hour" onclick="pasteHourAttendance()" disabled class="px-3 py-2 rounded-xl bg-amber-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-extrabold">
-          Paste Attendance
-        </button>
-        <button type="button" onclick="deleteHourAttendance()" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">
-          Delete Hour
-        </button>
-        <button type="button" onclick="copyOdooAutoFillScript()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">
-          Copy Odoo Auto-Fill
-        </button>
+        <button type="button" onclick="markAllStudents('P')" class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-extrabold">All P</button>
+        <button type="button" onclick="markAllStudents('A')" class="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-extrabold">All AB</button>
+        <button type="button" onclick="copyHourAttendance()" class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-xs font-extrabold">Copy Attendance</button>
+        <button type="button" id="btn-paste-hour" onclick="pasteHourAttendance()" disabled class="px-3 py-2 rounded-xl bg-amber-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-extrabold">Paste Attendance</button>
+        <button type="button" onclick="deleteHourAttendance()" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Delete Hour</button>
+        <button type="button" onclick="copyOdooAutoFillScript()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">Copy Odoo Auto-Fill</button>
       </div>
 
-      <!-- Filter Search -->
+      <!-- Search -->
       <div class="relative">
-        <input id="att-search" type="text" oninput="renderAttendanceRows()" placeholder="Search roll no, register no, or student name..." class="w-full rounded-xl border border-slate-300 pl-3 pr-9 py-2 text-sm" />
-        <button type="button" onclick="document.getElementById('att-search').value=''; renderAttendanceRows();" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs font-bold px-1">
-          Clear
-        </button>
+        <input id="att-search" type="text" oninput="renderAttendanceRows()" placeholder="Search roll no, register no, or student name..." class="w-full rounded-xl border border-slate-300 pl-3 pr-14 py-2 text-sm" />
+        <button type="button" onclick="document.getElementById('att-search').value=''; renderAttendanceRows();" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs font-bold px-1">Clear</button>
       </div>
 
-      <!-- Live Present / Absent / OD / Unmarked Strip -->
-      <div id="live-tally-strip" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs font-extrabold">
+      <!-- Live Tally Strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs font-extrabold">
         <div class="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 py-2 px-2">Present: <span id="count-present">0</span></div>
         <div class="rounded-xl bg-rose-50 border border-rose-200 text-rose-800 py-2 px-2">Absent: <span id="count-absent">0</span></div>
         <div class="rounded-xl bg-amber-50 border border-amber-200 text-amber-800 py-2 px-2">OD: <span id="count-od">0</span></div>
         <div class="rounded-xl bg-slate-50 border border-slate-200 text-slate-700 py-2 px-2">Unmarked: <span id="count-unmarked">0</span></div>
       </div>
 
-      <!-- Student Attendance Rows -->
       <div id="attendance-rows" class="space-y-2"></div>
     </section>
 
-    <!-- 2. STUDENTS IMPORT, CLASS HEADER & CLOUD SYNC -->
+    <!-- 2. STUDENTS, CLASS DETAILS, TIMETABLE & CLOUD SYNC -->
     <section id="tab-students" class="tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-base font-extrabold text-slate-900">Students, Class Details &amp; Cloud Sync</h2>
-          <p class="text-[11px] text-slate-500">Each class keeps its own student roster, hours, and consolidated report</p>
+          <p class="text-[11px] text-slate-500">Each class keeps its own student roster, timetable, hours, and consolidated report.</p>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
           <label class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
             Import Excel / CSV
             <input type="file" accept=".xlsx,.xls,.csv" onchange="importStudentsFile(event)" class="hidden" />
           </label>
-          <button type="button" onclick="sortStudentsAlphabetical()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">
-            Sort A–Z
-          </button>
-          <button type="button" onclick="addManualStudent()" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold">
-            + Add
-          </button>
-          <button type="button" id="btn-clear-students" onclick="clearStudentsTwoStep()" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">
-            Clear List
-          </button>
+          <button type="button" onclick="sortStudentsAlphabetical()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">Sort A–Z</button>
+          <button type="button" onclick="addManualStudent()" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold">+ Add</button>
+          <button type="button" id="btn-clear-students" onclick="clearStudentsTwoStep()" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Clear List</button>
         </div>
       </div>
 
-      <!-- Google Drive Cloud Sync (Apps Script /exec Endpoint) -->
+      <!-- Google Drive Cloud Sync (Exact working format from index (3)_2.html) -->
       <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-xs font-extrabold text-indigo-950">Google Drive Cloud Sync (All Classes Auto-Saved)</h3>
-            <p class="text-[11px] text-slate-600">Syncs all your classes together to one Drive JSON file while keeping each class's reports separate.</p>
+            <h3 class="text-xs font-extrabold text-indigo-950">Google Drive Cloud Sync (All Classes &amp; Leaves)</h3>
+            <p class="text-[11px] text-slate-600">Uses your existing Apps Script <code>/exec</code> URL and Secret Key.</p>
           </div>
           <span id="cloud-detail-status" class="text-[11px] font-bold text-indigo-800">Not configured</span>
         </div>
@@ -194,97 +150,65 @@
           <input id="cloud-key" type="password" oninput="saveCloudConfig()" placeholder="Secret Key" class="rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs" />
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="pullFromCloud(false)" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">
-            Pull Now
-          </button>
-          <button type="button" onclick="pushToCloud(false)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
-            Push Now
-          </button>
-          <button type="button" onclick="copyMobileSyncLink()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold">
-            Copy Sync Link
-          </button>
-          <button type="button" onclick="clearCloudConfig()" class="px-3 py-1.5 rounded-xl border border-indigo-200 bg-white text-slate-700 text-xs font-bold">
-            Disconnect
-          </button>
+          <button type="button" onclick="pullFromCloud(false)" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">Pull Now</button>
+          <button type="button" onclick="pushToCloud(false)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">Push Now</button>
+          <button type="button" onclick="copyMobileSyncLink()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold">Copy Sync Link</button>
+          <button type="button" onclick="clearCloudConfig()" class="px-3 py-1.5 rounded-xl border border-indigo-200 bg-white text-slate-700 text-xs font-bold">Disconnect</button>
         </div>
       </div>
 
-      <!-- Report Header Details for Active Class -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+      <!-- Class Meta (Exact same fields as index (3)_2.html: course, batch, faculty, logoDataUrl) -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
         <div>
           <label class="block text-[11px] font-bold text-slate-600 mb-1">Course Code &amp; Name</label>
-          <input id="meta-course" type="text" oninput="saveMeta()" placeholder="e.g., MET203 — Mechanics of Fluids" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
+          <input id="meta-course" type="text" oninput="saveMeta()" placeholder="e.g., PCMET403 Engineering Thermodynamics" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
         </div>
         <div>
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">Branch / Batch</label>
-          <input id="meta-batch" type="text" oninput="saveMeta()" placeholder="e.g., ME-A / CSE-A" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">Semester</label>
-          <select id="meta-semester" onchange="saveMeta()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold">
-            <option value="">Select Semester</option>
-            <option value="S1">S1</option>
-            <option value="S2">S2</option>
-            <option value="S3">S3</option>
-            <option value="S4">S4</option>
-            <option value="S5">S5</option>
-            <option value="S6">S6</option>
-            <option value="S7">S7</option>
-            <option value="S8">S8</option>
-          </select>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Batch / Semester</label>
+          <input id="meta-batch" type="text" oninput="saveMeta()" placeholder="e.g., S4ME" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-600 mb-1">Course Faculty</label>
           <input id="meta-faculty" type="text" oninput="saveMeta()" placeholder="Enter faculty name" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
         </div>
-        <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div class="sm:col-span-3 flex flex-wrap items-center justify-between gap-2 pt-1">
           <div id="logo-box" class="text-xs text-slate-400">No college logo uploaded</div>
           <div class="flex items-center gap-2">
             <label class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-bold cursor-pointer">
               Upload Logo
               <input type="file" accept="image/*" onchange="uploadLogo(event)" class="hidden" />
             </label>
-            <button type="button" onclick="removeLogo()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-600">
-              Remove Logo
-            </button>
+            <button type="button" onclick="removeLogo()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-600">Remove Logo</button>
           </div>
         </div>
       </div>
 
-      <!-- Weekly Timetable (PDF / Excel / Interactive Grid for Auto Hour Selection) -->
-      <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+      <!-- Interactive Timetable (Click to cycle: Blank -> H -> R -> Blank) -->
+      <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-xs font-extrabold text-amber-950">Weekly Timetable (Auto-Selects Hour by Date)</h3>
-            <p class="text-[11px] text-slate-600">Upload your Timetable PDF (or Excel/CSV) or toggle the hours below. Picking a Date auto-selects that day's scheduled hour.</p>
+            <h3 class="text-xs font-extrabold text-amber-950">Weekly Timetable (Click to cycle: — → H → R → —)</h3>
+            <p class="text-[11px] text-slate-600">Selecting a Date in Daily Attendance shows <strong>only</strong> the hours marked for that day (leave days are hidden automatically).</p>
           </div>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <label class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold cursor-pointer">
-              Upload Timetable PDF
-              <input type="file" accept=".pdf,.xlsx,.xls,.csv" onchange="importTimetableFile(event)" class="hidden" />
-            </label>
-            <button type="button" onclick="clearActiveClassTimetable()" class="px-2.5 py-1.5 rounded-xl border border-amber-300 bg-white text-slate-700 text-xs font-bold">
-              Clear
-            </button>
-          </div>
+          <button type="button" onclick="clearActiveClassTimetable()" class="px-2.5 py-1.5 rounded-xl border border-amber-300 bg-white text-slate-700 text-xs font-bold">Clear</button>
         </div>
         <div id="timetable-grid-box" class="overflow-x-auto bg-white rounded-xl border border-amber-200 p-2"></div>
       </div>
 
-      <!-- Editable Student List -->
       <div id="student-editor-list" class="space-y-2"></div>
     </section>
 
-    <!-- 3. CONSOLIDATED REPORT -->
+    <!-- 3. CONSOLIDATED REPORTS -->
     <section id="tab-report" class="tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3.5">
       <div class="flex flex-wrap items-end justify-between gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
         <div class="flex flex-wrap items-end gap-2">
           <div>
             <label class="block text-[11px] font-bold text-slate-600 mb-1">Scope</label>
             <select id="rep-scope" onchange="onReportScopeChange()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold">
-              <option value="all">Consolidated (All Dates)</option>
-              <option value="month">Month-Wise</option>
-              <option value="day">Day-Wise</option>
+              <option value="all">Consolidated (Regular Hours)</option>
+              <option value="month">Month-Wise (Regular Hours)</option>
+              <option value="day">Day-Wise (Regular Hours)</option>
+              <option value="remedial">Remedial Report (Only Remedial)</option>
             </select>
           </div>
           <div id="rep-month-wrap" class="hidden">
@@ -303,29 +227,83 @@
             </select>
           </div>
         </div>
-
         <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" onclick="openReportPreview()" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold">
-            Print Preview
-          </button>
-          <button type="button" onclick="downloadConsolidatedPdf()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">
-            Save PDF
-          </button>
-          <button type="button" onclick="downloadConsolidatedCsv()" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">
-            Export CSV
-          </button>
+          <button type="button" onclick="openReportPreview()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">Print Preview / PDF</button>
+          <button type="button" onclick="downloadConsolidatedCsv()" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Export CSV</button>
         </div>
       </div>
-
       <div id="report-output" class="overflow-x-auto bg-white p-2 rounded-xl border border-slate-200"></div>
+    </section>
+
+    <!-- 4. LEAVE LOGGER -->
+    <section id="tab-leave" class="tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Leave Logger &amp; Faculty Adjustments</h2>
+          <p class="text-[11px] text-slate-500">Handed-over hours are automatically hidden in Daily Attendance on that leave date.</p>
+        </div>
+        <button type="button" onclick="openLeavePreview()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">Print Preview / Leave PDF</button>
+      </div>
+
+      <!-- Balance Cards -->
+      <div id="leave-balance-cards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"></div>
+
+      <!-- Custom Leave Types & Quotas -->
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-slate-800">Leave Types &amp; Yearly Allotment Quota</span>
+          <div class="flex items-center gap-1.5">
+            <input id="new-lt-name" type="text" placeholder="Custom Type (e.g. ML)" class="w-36 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs" />
+            <input id="new-lt-quota" type="number" min="0" step="0.5" placeholder="Quota" class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-center" />
+            <button type="button" onclick="addCustomLeaveType()" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">+ Add</button>
+          </div>
+        </div>
+        <div id="leave-types-list" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Log Leave Form -->
+      <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+        <div class="text-xs font-extrabold text-amber-950">Log Leave Entry</div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Date</label>
+            <input id="lv-date" type="date" onchange="renderLeaveAdjRows()" class="w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-bold" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Session</label>
+            <select id="lv-session" class="w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-bold">
+              <option value="Full Day">Full Day (1)</option>
+              <option value="FN">Forenoon / FN (0.5)</option>
+              <option value="AN">Afternoon / AN (0.5)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Leave Type</label>
+            <select id="lv-type" class="w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-bold"></select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Reason / Remarks</label>
+            <input id="lv-reason" type="text" placeholder="Personal / Duty / Medical..." class="w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs" />
+          </div>
+        </div>
+        <div class="pt-1 border-t border-amber-200 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-amber-950">Class Hour Adjustments (pulls hours from selected course's timetable for the leave date)</span>
+            <button type="button" onclick="addLeaveAdjRow()" class="px-2 py-1 rounded-lg bg-amber-600 text-white text-[11px] font-bold">+ Add Adjustment</button>
+          </div>
+          <div id="lv-adj-rows" class="space-y-1.5"></div>
+        </div>
+        <button type="button" onclick="saveLeaveEntry()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold">Save Leave Entry</button>
+      </div>
+
+      <div id="leave-history-list" class="space-y-2"></div>
     </section>
 
   </main>
 
-  <!-- Toast -->
   <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-lg"></div>
 
-  <!-- Odoo Auto-Fill Helper Modal -->
+  <!-- Odoo Auto-Fill Modal -->
   <div id="odoo-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-3 sm:p-5">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-300 w-full max-w-2xl overflow-hidden flex flex-col">
       <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
@@ -336,44 +314,28 @@
         <div id="odoo-summary-banner" class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 font-bold text-indigo-950"></div>
         <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div class="font-extrabold text-amber-950">One-Click Bookmarklet (Setup Once)</div>
-            <div class="text-[11px] text-amber-900">Drag this button to your browser's Bookmarks Bar. Then just click it on the Ahalia page!</div>
+            <div class="font-extrabold text-amber-950">One-Click Bookmarklet</div>
+            <div class="text-[11px] text-amber-900">Drag this button to your Bookmarks Bar, then click it on the Ahalia page.</div>
           </div>
-          <a id="odoo-bookmarklet-link" href="#" onclick="event.preventDefault(); toast('Drag this button up to your Bookmarks Bar!');" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow cursor-grab">
-            ⚡ Auto-Fill Ahalia Odoo
-          </a>
+          <a id="odoo-bookmarklet-link" href="#" onclick="event.preventDefault(); toast('Drag this button up to your Bookmarks Bar!');" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow cursor-grab">⚡ Auto-Fill Ahalia Odoo</a>
         </div>
-        <ol class="list-decimal pl-5 space-y-1.5 leading-relaxed">
-          <li>Click <strong>Copy Odoo Auto-Fill</strong> in Quick Attendance (copies today's Absent &amp; OD list).</li>
-          <li>Switch to your <strong>Ahalia Faculty — Record Attendance</strong> tab, pick the Date &amp; Period, and click <strong>⚡ Auto-Fill Ahalia Odoo</strong> in your Bookmarks Bar.</li>
-          <li><em>Alternative (without bookmark):</em> Press <strong>F12</strong> → <strong>Console</strong> → paste (<strong>Ctrl + V</strong>) and press <strong>Enter</strong>.</li>
-        </ol>
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-[11px] font-bold text-slate-500">Console Script (Also Copied to Clipboard)</span>
-            <button type="button" onclick="reCopyOdooScriptText()" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold">Copy Again</button>
-          </div>
-          <textarea id="odoo-script-box" rows="4" readonly class="w-full rounded-xl border border-slate-300 bg-slate-50 p-2.5 font-mono text-[11px] text-slate-800"></textarea>
+        <textarea id="odoo-script-box" rows="4" readonly class="w-full rounded-xl border border-slate-300 bg-slate-50 p-2.5 font-mono text-[11px] text-slate-800"></textarea>
+        <div class="text-right">
+          <button type="button" onclick="reCopyOdooScriptText()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Copy Again</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Print Preview Overlay -->
+  <!-- Shared Print Preview Modal -->
   <div id="preview-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-3 sm:p-5">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-300 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
       <div class="bg-slate-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-        <span class="text-xs sm:text-sm font-extrabold">Consolidated Attendance — Print Preview</span>
+        <span id="preview-title" class="text-xs sm:text-sm font-extrabold">Print Preview</span>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="downloadPrintableHtml()" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">
-            Open Printable File
-          </button>
-          <button type="button" onclick="closePreviewAndSavePdf()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold">
-            Save PDF
-          </button>
-          <button type="button" onclick="document.getElementById('preview-modal').classList.add('hidden')" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">
-            Close
-          </button>
+          <button type="button" onclick="downloadPrintableHtml()" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">Print / Open HTML</button>
+          <button type="button" id="preview-pdf-btn" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold">Save PDF</button>
+          <button type="button" onclick="document.getElementById('preview-modal').classList.add('hidden')" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">Close</button>
         </div>
       </div>
       <div id="preview-body" class="flex-1 overflow-auto p-4 bg-white text-slate-900"></div>
@@ -386,57 +348,24 @@
     const AUTO_BACKUP_KEY = 'ktu_quick_attendance_autobackup_on';
     const IDB_NAME = 'ktu_quick_attendance_idb';
     const IDB_STORE = 'snapshots';
+    const ALL_HOURS = ['Hour 1', 'Hour 2', 'Hour 3', 'Hour 4', 'Hour 5', 'Hour 6', 'Remedial'];
     const loadedLibs = {};
-
-    (function attachPwaManifest() {
-      try {
-        const manifest = {
-          name: 'Quick Classroom Attendance',
-          short_name: 'Attendance',
-          start_url: '.',
-          display: 'standalone',
-          background_color: '#0f172a',
-          theme_color: '#0f172a',
-          icons: [{
-            src: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#4f46e5"/><text x="96" y="118" font-family="Arial" font-size="68" font-weight="bold" fill="white" text-anchor="middle">ATT</text></svg>'),
-            sizes: '192x192',
-            type: 'image/svg+xml'
-          }]
-        };
-        const link = document.createElement('link');
-        link.rel = 'manifest';
-        link.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
-        document.head.appendChild(link);
-      } catch (e) {}
-    })();
 
     function loadLib(url) {
       if (loadedLibs[url]) return loadedLibs[url];
       loadedLibs[url] = new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = url;
-        script.async = true;
-        script.onload = resolve;
-        script.onerror = reject;
-        document.head.appendChild(script);
+        const s = document.createElement('script');
+        s.src = url; s.async = true; s.onload = resolve; s.onerror = reject;
+        document.head.appendChild(s);
       });
       return loadedLibs[url];
     }
-
     async function ensureXlsx() {
       await loadLib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
     }
-
     async function ensurePdf() {
       await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
       await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
-    }
-
-    async function ensurePdfJs() {
-      await loadLib('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
-      if (window.pdfjsLib) {
-        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      }
     }
 
     function createEmptyTimetable() {
@@ -457,15 +386,49 @@
       return base;
     }
 
+    function getScheduledHoursForClass(cls, isoDate) {
+      const dayKey = getDayKeyFromIsoDate(isoDate);
+      const tt = normalizeTimetable(cls && cls.timetable);
+      const reg = tt[dayKey] || [];
+      const rem = (tt.remedial && tt.remedial[dayKey]) || [];
+      if (!reg.length && !rem.length) return [...ALL_HOURS];
+      const out = reg.map(h => `Hour ${h}`);
+      if (rem.length) out.push('Remedial');
+      return out;
+    }
+
+    function defaultLeaveTypes() {
+      return [
+        { id: 'cl', name: 'CL', quota: 12 },
+        { id: 'sl', name: 'SL', quota: 10 },
+        { id: 'el', name: 'EL', quota: 15 },
+        { id: 'od', name: 'OD / Duty', quota: 10 },
+        { id: 'dl', name: 'DL', quota: 5 }
+      ];
+    }
+
+    function normalizeLeaves(raw) {
+      if (!Array.isArray(raw)) return [];
+      return raw.filter(lv => lv && lv.date).map((lv, i) => ({
+        id: String(lv.id || `lv_${Date.now()}_${i}`),
+        date: String(lv.date),
+        session: ['Full Day', 'FN', 'AN'].includes(lv.session) ? lv.session : 'Full Day',
+        typeId: String(lv.typeId || 'cl'),
+        reason: String(lv.reason || ''),
+        adjustments: Array.isArray(lv.adjustments)
+          ? lv.adjustments.map(a => ({
+              classId: String(a.classId || ''),
+              className: String(a.className || ''),
+              hour: String(a.hour || ''),
+              faculty: String(a.faculty || '')
+            }))
+          : []
+      }));
+    }
+
     function createEmptyClassRecord(label = 'Class 1') {
       return {
-        meta: {
-          course: label,
-          batch: '',
-          semester: '',
-          faculty: '',
-          logoDataUrl: ''
-        },
+        meta: { course: label, batch: '', faculty: '', logoDataUrl: '' },
         timetable: createEmptyTimetable(),
         students: [],
         sessions: {}
@@ -480,57 +443,33 @@
           let sharedLogo = '';
           ids.forEach((cid, idx) => {
             const item = raw.classes[cid] || {};
-            if (!sharedLogo && item.meta && item.meta.logoDataUrl) {
-              sharedLogo = item.meta.logoDataUrl;
-            }
+            if (!sharedLogo && item.meta && item.meta.logoDataUrl) sharedLogo = item.meta.logoDataUrl;
             cleaned[cid] = {
-              meta: {
-                course: '',
-                batch: '',
-                semester: '',
-                faculty: '',
-                logoDataUrl: '',
-                ...(item.meta || {})
-              },
+              meta: { course: '', batch: '', faculty: '', logoDataUrl: '', ...(item.meta || {}) },
               timetable: normalizeTimetable(item.timetable),
               students: Array.isArray(item.students) ? item.students : [],
               sessions: item.sessions && typeof item.sessions === 'object' ? item.sessions : {}
             };
-            if (!cleaned[cid].meta.course && !cleaned[cid].meta.batch) {
-              cleaned[cid].meta.course = `Class ${idx + 1}`;
-            }
+            if (!cleaned[cid].meta.course && !cleaned[cid].meta.batch) cleaned[cid].meta.course = `Class ${idx + 1}`;
           });
           if (sharedLogo) {
-            ids.forEach(cid => {
-              if (!cleaned[cid].meta.logoDataUrl) {
-                cleaned[cid].meta.logoDataUrl = sharedLogo;
-              }
-            });
+            ids.forEach(cid => { if (!cleaned[cid].meta.logoDataUrl) cleaned[cid].meta.logoDataUrl = sharedLogo; });
           }
           const activeId = raw.activeClassId && cleaned[raw.activeClassId] ? raw.activeClassId : ids[0];
-          return { activeClassId: activeId, classes: cleaned };
+          return {
+            activeClassId: activeId,
+            classes: cleaned,
+            leaves: normalizeLeaves(raw.leaves),
+            leaveTypes: Array.isArray(raw.leaveTypes) && raw.leaveTypes.length ? raw.leaveTypes : defaultLeaveTypes()
+          };
         }
       }
-      const legacy = raw && typeof raw === 'object' ? raw : {};
-      const single = {
-        meta: {
-          course: '',
-          batch: '',
-          semester: '',
-          faculty: '',
-          logoDataUrl: '',
-          ...(legacy.meta || {})
-        },
-        timetable: normalizeTimetable(legacy.timetable),
-        students: Array.isArray(legacy.students) ? legacy.students : [],
-        sessions: legacy.sessions && typeof legacy.sessions === 'object' ? legacy.sessions : {}
-      };
-      if (!single.meta.course && !single.meta.batch) {
-        single.meta.course = 'Class 1';
-      }
+      const single = createEmptyClassRecord('Class 1');
       return {
         activeClassId: 'class_1',
-        classes: { class_1: single }
+        classes: { class_1: single },
+        leaves: normalizeLeaves(raw?.leaves),
+        leaveTypes: Array.isArray(raw?.leaveTypes) && raw.leaveTypes.length ? raw.leaveTypes : defaultLeaveTypes()
       };
     }
 
@@ -541,6 +480,7 @@
     let cloudConfig = { url: '', key: '' };
     let cloudPushTimer = null;
     let copiedHourData = null;
+    let draftLeaveAdj = [];
     let isDirty = false;
     let autoBackupEnabled = false;
 
@@ -548,18 +488,15 @@
       const m = (cls && cls.meta) || {};
       const parts = [m.course, m.batch].filter(Boolean);
       const count = Array.isArray(cls?.students) ? cls.students.length : 0;
-      const base = parts.length ? parts.join(' — ') : `Class ${fallbackIndex}`;
-      return `${base} (${count})`;
+      return `${parts.length ? parts.join(' — ') : `Class ${fallbackIndex}`} (${count})`;
     }
 
     function renderClassSwitcher() {
       const sel = document.getElementById('class-switcher');
       if (!sel) return;
-      const ids = Object.keys(appStore.classes);
-      sel.innerHTML = ids.map((cid, idx) => {
-        const label = getClassDisplayLabel(appStore.classes[cid], idx + 1);
-        return `<option value="${cid}" ${cid === appStore.activeClassId ? 'selected' : ''}>${label}</option>`;
-      }).join('');
+      sel.innerHTML = Object.keys(appStore.classes).map((cid, idx) =>
+        `<option value="${cid}" ${cid === appStore.activeClassId ? 'selected' : ''}>${getClassDisplayLabel(appStore.classes[cid], idx + 1)}</option>`
+      ).join('');
     }
 
     function syncActiveClassViews() {
@@ -569,21 +506,16 @@
       loadMetaInputs();
       renderTimetableGrid();
       updateHeaderMeta();
-      applyTimetableHourForDate(document.getElementById('att-date')?.value, true);
+      populateHourDropdown(true);
       loadCurrentSession();
       renderStudentEditor();
       renderConsolidatedReport();
+      renderLeaveModule();
     }
 
     function switchActiveClass(classId) {
       if (!appStore.classes[classId]) return;
       appStore.activeClassId = classId;
-      copiedHourData = null;
-      const pasteBtn = document.getElementById('btn-paste-hour');
-      if (pasteBtn) {
-        pasteBtn.disabled = true;
-        pasteBtn.textContent = 'Paste Attendance';
-      }
       syncActiveClassViews();
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appStore)); } catch (e) {}
       saveSnapshotToIdb(appStore);
@@ -593,37 +525,27 @@
     function createNewClass() {
       const nextNum = Object.keys(appStore.classes).length + 1;
       const newId = `class_${Date.now()}`;
-      const sharedLogo = state?.meta?.logoDataUrl || '';
-      const sharedFaculty = state?.meta?.faculty || '';
       const fresh = createEmptyClassRecord(`Class ${nextNum}`);
-      fresh.meta.logoDataUrl = sharedLogo;
-      fresh.meta.faculty = sharedFaculty;
+      fresh.meta.logoDataUrl = state?.meta?.logoDataUrl || '';
+      fresh.meta.faculty = state?.meta?.faculty || '';
       appStore.classes[newId] = fresh;
       appStore.activeClassId = newId;
       syncActiveClassViews();
       persist();
       switchTab('students');
-      toast(`Created Class ${nextNum}. Import students or set Course Name.`);
+      toast(`Created Class ${nextNum}.`);
     }
 
     function deleteActiveClassTwoStep() {
       const ids = Object.keys(appStore.classes);
-      if (ids.length <= 1) {
-        toast('At least one class must remain. Use Clear List to empty students.');
-        return;
-      }
+      if (ids.length <= 1) { toast('At least one class must remain.'); return; }
       const btn = document.getElementById('btn-delete-class');
       if (btn.dataset.armed !== '1') {
-        btn.dataset.armed = '1';
-        btn.textContent = 'Confirm Delete';
-        setTimeout(() => {
-          btn.dataset.armed = '0';
-          btn.textContent = 'Delete Class';
-        }, 3200);
+        btn.dataset.armed = '1'; btn.textContent = 'Confirm Delete';
+        setTimeout(() => { btn.dataset.armed = '0'; btn.textContent = 'Delete Class'; }, 3200);
         return;
       }
-      btn.dataset.armed = '0';
-      btn.textContent = 'Delete Class';
+      btn.dataset.armed = '0'; btn.textContent = 'Delete Class';
       delete appStore.classes[appStore.activeClassId];
       appStore.activeClassId = Object.keys(appStore.classes)[0];
       syncActiveClassViews();
@@ -631,19 +553,21 @@
       toast('Class deleted.');
     }
 
+    /* ---------- Cloud Sync (Exact working flow from index (3)_2.html) ---------- */
+    let lastCloudBadgeKey = '';
     function setCloudStatus(text, tone = 'idle') {
+      const key = `${tone}::${text}`;
+      if (key === lastCloudBadgeKey) return;
+      lastCloudBadgeKey = key;
       const badge = document.getElementById('cloud-status-badge');
       const detail = document.getElementById('cloud-detail-status');
       if (badge) {
         badge.textContent = text;
-        badge.className = 'text-[11px] px-2 py-1 rounded-lg font-semibold cursor-pointer transition ' + (
-          tone === 'ok'
-            ? 'bg-emerald-900/80 hover:bg-emerald-800 text-emerald-200'
-            : tone === 'error'
-              ? 'bg-rose-900/80 hover:bg-rose-800 text-rose-200'
-              : tone === 'busy'
-                ? 'bg-amber-900/80 text-amber-200'
-                : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+        badge.className = 'text-[11px] px-2 py-1 rounded-lg font-semibold cursor-pointer ' + (
+          tone === 'ok' ? 'bg-emerald-900/80 hover:bg-emerald-800 text-emerald-200'
+          : tone === 'error' ? 'bg-rose-900/80 hover:bg-rose-800 text-rose-200'
+          : tone === 'busy' ? 'bg-amber-900/80 text-amber-200'
+          : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
         );
       }
       if (detail) detail.textContent = text;
@@ -652,21 +576,13 @@
     function openCloudSetup() {
       switchTab('students');
       const urlEl = document.getElementById('cloud-url');
-      if (urlEl) {
-        urlEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        urlEl.focus();
-      }
-      if (!cloudConfig.url || !cloudConfig.key) {
-        toast('Paste your Apps Script /exec URL and Secret Key here.');
-      } else {
-        pushToCloud(false);
-      }
+      if (urlEl) { urlEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); urlEl.focus(); }
+      if (cloudConfig.url && cloudConfig.key) pushToCloud(false);
     }
 
     function storeHasAnyContent(store) {
       if (!store || !store.classes) return false;
-      const ids = Object.keys(store.classes);
-      if (ids.length > 1) return true;
+      if (Object.keys(store.classes).length > 1) return true;
       return Object.values(store.classes).some(cls =>
         (Array.isArray(cls.students) && cls.students.length > 0) ||
         (cls.sessions && Object.keys(cls.sessions).length > 0) ||
@@ -684,19 +600,32 @@
             (!lCls.students || lCls.students.length === 0) &&
             (!lCls.sessions || Object.keys(lCls.sessions).length === 0) &&
             (!lCls.meta || (!lCls.meta.batch && !lCls.meta.faculty && (!lCls.meta.course || lCls.meta.course === 'Class 1')));
-          if (!isPlaceholder || Object.keys(mergedClasses).length === 0) {
-            mergedClasses[cid] = lCls;
-          }
+          if (!isPlaceholder || Object.keys(mergedClasses).length === 0) mergedClasses[cid] = lCls;
+        } else {
+          mergedClasses[cid].sessions = {
+            ...(remoteNorm.classes[cid].sessions || {}),
+            ...(lCls.sessions || {})
+          };
+          const rm = remoteNorm.classes[cid].meta || {};
+          const lm = lCls.meta || {};
+          mergedClasses[cid].meta = {
+            ...rm,
+            course: rm.course || lm.course || '',
+            batch: rm.batch || lm.batch || '',
+            faculty: rm.faculty || lm.faculty || '',
+            logoDataUrl: rm.logoDataUrl || lm.logoDataUrl || ''
+          };
         }
       });
       const activeId = mergedClasses[localNorm.activeClassId]
         ? localNorm.activeClassId
         : (mergedClasses[remoteNorm.activeClassId] ? remoteNorm.activeClassId : Object.keys(mergedClasses)[0]);
-      return { activeClassId: activeId, classes: mergedClasses };
+      const leaves = (Array.isArray(remoteNorm.leaves) && remoteNorm.leaves.length) ? remoteNorm.leaves : localNorm.leaves;
+      const leaveTypes = (Array.isArray(remoteNorm.leaveTypes) && remoteNorm.leaveTypes.length) ? remoteNorm.leaveTypes : localNorm.leaveTypes;
+      return { activeClassId: activeId, classes: mergedClasses, leaves, leaveTypes };
     }
 
     async function loadCloudConfig() {
-      // 1. Check URL hash/query params first (for Mobile Sync Link installs)
       try {
         const hashParams = new URLSearchParams((location.hash || '').replace(/^#/, ''));
         const searchParams = new URLSearchParams(location.search || '');
@@ -710,20 +639,16 @@
           if (history.replaceState) history.replaceState(null, '', location.pathname);
         }
       } catch (e) {}
-
-      // 2. Fallback to localStorage
       if (!cloudConfig.url || !cloudConfig.key) {
         try {
           const raw = localStorage.getItem(CLOUD_CONFIG_KEY);
           if (raw) {
-            const parsed = JSON.parse(raw);
-            cloudConfig.url = (parsed.url || '').trim();
-            cloudConfig.key = (parsed.key || '').trim();
+            const p = JSON.parse(raw);
+            cloudConfig.url = (p.url || '').trim();
+            cloudConfig.key = (p.key || '').trim();
           }
         } catch (e) {}
       }
-
-      // 3. Fallback to IndexedDB (survives mobile Brave PWA restarts)
       if (!cloudConfig.url || !cloudConfig.key) {
         const idbCfg = await loadCloudConfigFromIdb();
         if (idbCfg && idbCfg.url && idbCfg.key) {
@@ -732,7 +657,6 @@
           try { localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig)); } catch (e) {}
         }
       }
-
       const urlEl = document.getElementById('cloud-url');
       const keyEl = document.getElementById('cloud-key');
       if (urlEl) urlEl.value = cloudConfig.url;
@@ -741,47 +665,34 @@
     }
 
     function saveCloudConfig() {
-      const urlEl = document.getElementById('cloud-url');
-      const keyEl = document.getElementById('cloud-key');
-      cloudConfig.url = (urlEl?.value || '').trim();
-      cloudConfig.key = (keyEl?.value || '').trim();
-      try {
-        localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig));
-      } catch (e) {}
+      cloudConfig.url = (document.getElementById('cloud-url')?.value || '').trim();
+      cloudConfig.key = (document.getElementById('cloud-key')?.value || '').trim();
+      try { localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig)); } catch (e) {}
       saveCloudConfigToIdb(cloudConfig);
       if (cloudConfig.url && cloudConfig.key) {
         setCloudStatus('Cloud: Ready', 'ok');
-        if (!storeHasAnyContent(appStore)) {
-          pullFromCloud(false);
-        } else {
-          scheduleCloudPush();
-        }
+        if (!storeHasAnyContent(appStore)) pullFromCloud(false);
+        else scheduleCloudPush();
       } else {
         setCloudStatus('Cloud: Off', 'idle');
       }
     }
 
     function copyMobileSyncLink() {
-      if (!cloudConfig.url || !cloudConfig.key) {
-        toast('Enter Sync URL and Secret Key first.');
-        return;
-      }
+      if (!cloudConfig.url || !cloudConfig.key) { toast('Enter Sync URL and Secret Key first.'); return; }
       const base = `${location.origin}${location.pathname}`;
-      const magicUrl = `${base}#syncUrl=${encodeURIComponent(cloudConfig.url)}&syncKey=${encodeURIComponent(cloudConfig.key)}`;
-      copyTextToClipboardSafe(magicUrl);
-      toast('Mobile Sync Link copied! Open it in Brave & Add to Home Screen.');
+      copyTextToClipboardSafe(`${base}#syncUrl=${encodeURIComponent(cloudConfig.url)}&syncKey=${encodeURIComponent(cloudConfig.key)}`);
+      toast('Mobile Sync Link copied!');
     }
 
     function clearCloudConfig() {
       cloudConfig = { url: '', key: '' };
       try { localStorage.removeItem(CLOUD_CONFIG_KEY); } catch (e) {}
       saveCloudConfigToIdb(cloudConfig);
-      const urlEl = document.getElementById('cloud-url');
-      const keyEl = document.getElementById('cloud-key');
-      if (urlEl) urlEl.value = '';
-      if (keyEl) keyEl.value = '';
+      document.getElementById('cloud-url').value = '';
+      document.getElementById('cloud-key').value = '';
       setCloudStatus('Cloud: Off', 'idle');
-      toast('Disconnected Google Drive sync on this device.');
+      toast('Disconnected Google Drive sync.');
     }
 
     function scheduleCloudPush() {
@@ -791,11 +702,13 @@
     }
 
     async function pushToCloud(silent = false) {
-      if (!cloudConfig.url || !cloudConfig.key) {
-        if (!silent) toast('Enter both Sync URL and Secret Key first.');
+      if (!cloudConfig.url || !cloudConfig.key) { if (!silent) toast('Enter Sync URL and Secret Key first.'); return; }
+      if (!storeHasAnyContent(appStore)) {
+        if (!silent) toast('Push blocked: no classes/students loaded locally. Click Pull Now or Restore a backup first.');
+        setCloudStatus('Cloud: Push Blocked', 'error');
         return;
       }
-      setCloudStatus('Cloud: Syncing...', 'busy');
+      if (!silent) setCloudStatus('Cloud: Syncing...', 'busy');
       try {
         const res = await fetch(cloudConfig.url, {
           method: 'POST',
@@ -804,9 +717,8 @@
         });
         const data = await res.json();
         if (data && data.ok) {
-          const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-          setCloudStatus(`Cloud: Synced ${t}`, 'ok');
-          if (!silent) toast('All classes pushed to Google Drive.');
+          setCloudStatus(`Cloud: Synced ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, 'ok');
+          if (!silent) toast('All classes & leaves pushed to Google Drive.');
         } else {
           setCloudStatus('Cloud: Auth Error', 'error');
           if (!silent) toast('Sync rejected — check Secret Key.');
@@ -818,10 +730,7 @@
     }
 
     async function pullFromCloud(silent = false) {
-      if (!cloudConfig.url || !cloudConfig.key) {
-        if (!silent) toast('Enter both Sync URL and Secret Key first.');
-        return;
-      }
+      if (!cloudConfig.url || !cloudConfig.key) { if (!silent) toast('Enter Sync URL and Secret Key first.'); return; }
       setCloudStatus('Cloud: Loading...', 'busy');
       try {
         const sep = cloudConfig.url.includes('?') ? '&' : '?';
@@ -840,90 +749,50 @@
           syncActiveClassViews();
           if (!silent) toast(`Loaded ${Object.keys(appStore.classes).length} class(es) from Google Drive.`);
         } else if (!silent) {
-          toast('Drive file is empty — click Push Now to upload current classes.');
+          toast('Drive file is empty — click Push Now.');
         }
-        const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        setCloudStatus(`Cloud: Synced ${t}`, 'ok');
+        setCloudStatus(`Cloud: Synced ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, 'ok');
       } catch (e) {
         setCloudStatus('Cloud: Offline', 'error');
         if (!silent) toast('Could not load from Google Drive.');
       }
     }
 
+    /* ---------- IndexedDB ---------- */
     function openSnapshotDb() {
       return new Promise((resolve, reject) => {
-        if (typeof indexedDB === 'undefined') {
-          reject(new Error('No IndexedDB'));
-          return;
-        }
+        if (typeof indexedDB === 'undefined') { reject(new Error('No IndexedDB')); return; }
         const req = indexedDB.open(IDB_NAME, 1);
-        req.onupgradeneeded = () => {
-          const db = req.result;
-          if (!db.objectStoreNames.contains(IDB_STORE)) {
-            db.createObjectStore(IDB_STORE);
-          }
-        };
+        req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE); };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       });
     }
-
     async function saveSnapshotToIdb(payload) {
-      try {
-        const db = await openSnapshotDb();
-        const tx = db.transaction(IDB_STORE, 'readwrite');
-        tx.objectStore(IDB_STORE).put(payload, 'latest');
-        db.close();
-      } catch (e) {}
+      try { const db = await openSnapshotDb(); db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(payload, 'latest'); db.close(); } catch (e) {}
     }
-
     async function saveCloudConfigToIdb(cfg) {
-      try {
-        const db = await openSnapshotDb();
-        const tx = db.transaction(IDB_STORE, 'readwrite');
-        tx.objectStore(IDB_STORE).put(cfg, 'cloud_cfg');
-        db.close();
-      } catch (e) {}
+      try { const db = await openSnapshotDb(); db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(cfg, 'cloud_cfg'); db.close(); } catch (e) {}
     }
-
     async function loadCloudConfigFromIdb() {
       try {
         const db = await openSnapshotDb();
-        return await new Promise((resolve) => {
-          const tx = db.transaction(IDB_STORE, 'readonly');
-          const req = tx.objectStore(IDB_STORE).get('cloud_cfg');
-          req.onsuccess = () => {
-            db.close();
-            resolve(req.result || null);
-          };
-          req.onerror = () => {
-            db.close();
-            resolve(null);
-          };
+        return await new Promise(res => {
+          const req = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get('cloud_cfg');
+          req.onsuccess = () => { db.close(); res(req.result || null); };
+          req.onerror = () => { db.close(); res(null); };
         });
-      } catch (e) {
-        return null;
-      }
+      } catch (e) { return null; }
     }
-
     async function loadSnapshotFromIdb() {
       try {
         const db = await openSnapshotDb();
-        return await new Promise((resolve) => {
-          const tx = db.transaction(IDB_STORE, 'readonly');
-          const req = tx.objectStore(IDB_STORE).get('latest');
-          req.onsuccess = () => {
-            db.close();
-            resolve(req.result || null);
-          };
-          req.onerror = () => {
-            db.close();
-            resolve(null);
-          };
+        return await new Promise(res => {
+          const req = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get('latest');
+          req.onsuccess = () => { db.close(); res(req.result || null); };
+          req.onerror = () => { db.close(); res(null); };
         });
-      } catch (e) {
-        return null;
-      }
+      } catch (e) { return null; }
     }
 
     function updateAutoBackupButton() {
@@ -931,62 +800,37 @@
       if (!btn) return;
       btn.textContent = autoBackupEnabled ? 'Auto-Backup: On' : 'Auto-Backup: Off';
       btn.classList.toggle('bg-emerald-600', autoBackupEnabled);
-      btn.classList.toggle('hover:bg-emerald-500', autoBackupEnabled);
       btn.classList.toggle('bg-slate-700', !autoBackupEnabled);
-      btn.classList.toggle('hover:bg-slate-600', !autoBackupEnabled);
     }
 
     function toggleAutoBackup() {
       autoBackupEnabled = !autoBackupEnabled;
-      try {
-        localStorage.setItem(AUTO_BACKUP_KEY, autoBackupEnabled ? '1' : '0');
-      } catch (e) {}
+      try { localStorage.setItem(AUTO_BACKUP_KEY, autoBackupEnabled ? '1' : '0'); } catch (e) {}
       updateAutoBackupButton();
-      if (autoBackupEnabled) {
-        saveSnapshotToIdb(appStore);
-        exportBackupJson();
-        toast('Auto-Backup ON: mirrors to browser DB & downloads JSON on exit.');
-      } else {
-        toast('Auto-Backup turned off.');
-      }
+      if (autoBackupEnabled) { saveSnapshotToIdb(appStore); exportBackupJson(); }
     }
 
-    function persist() {
+    function persist(rebuildSwitcher = false) {
       isDirty = true;
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appStore));
-      } catch (e) {}
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appStore)); } catch (e) {}
       saveSnapshotToIdb(appStore);
       scheduleCloudPush();
       const label = document.getElementById('autosave-label');
-      if (label) {
-        const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        label.textContent = autoBackupEnabled ? `Auto-Backup ${now}` : `Saved ${now}`;
-      }
-      renderClassSwitcher();
+      if (label) label.textContent = `Saved ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+      if (rebuildSwitcher) renderClassSwitcher();
       updateHeaderMeta();
     }
 
     function restore() {
-      try {
-        autoBackupEnabled = localStorage.getItem(AUTO_BACKUP_KEY) === '1';
-      } catch (e) {
-        autoBackupEnabled = false;
-      }
+      try { autoBackupEnabled = localStorage.getItem(AUTO_BACKUP_KEY) === '1'; } catch (e) {}
       updateAutoBackupButton();
-
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-          if (EMBEDDED_STATE && typeof EMBEDDED_STATE === 'object') {
-            appStore = normalizeMultiClassState(EMBEDDED_STATE);
-            state = appStore.classes[appStore.activeClassId];
-          }
-          return;
-        }
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') {
-          appStore = normalizeMultiClassState(parsed);
+        if (raw) {
+          appStore = normalizeMultiClassState(JSON.parse(raw));
+          state = appStore.classes[appStore.activeClassId];
+        } else if (EMBEDDED_STATE && typeof EMBEDDED_STATE === 'object') {
+          appStore = normalizeMultiClassState(EMBEDDED_STATE);
           state = appStore.classes[appStore.activeClassId];
         }
       } catch (e) {}
@@ -995,101 +839,94 @@
     function toast(msg) {
       const el = document.getElementById('toast');
       if (!el) return;
-      el.textContent = msg;
-      el.classList.remove('hidden');
+      el.textContent = msg; el.classList.remove('hidden');
       clearTimeout(window.__qtTimer);
       window.__qtTimer = setTimeout(() => el.classList.add('hidden'), 2600);
     }
-
     function fmtDMY(iso) {
       if (!iso || !iso.includes('-')) return iso || '';
       const [y, m, d] = iso.split('-');
       return `${d}/${m}/${y}`;
     }
-
-    function fmtMark(raw) {
-      if (raw === 'A') return 'AB';
-      if (raw === 'P' || raw === 'OD') return raw;
-      return '';
-    }
-
-    function hasAnyMark(sess) {
-      return Boolean(sess && sess.records && Object.values(sess.records).some(v => v === 'P' || v === 'A' || v === 'OD'));
-    }
-
-    function resolveMark(sess, studentId) {
-      const raw = (sess && sess.records && sess.records[studentId]) || '';
-      if (raw === 'P' || raw === 'A' || raw === 'OD') return raw;
-      return hasAnyMark(sess) ? 'P' : '';
+    function fmtMark(raw) { return raw === 'A' ? 'AB' : (raw === 'P' || raw === 'OD' ? raw : ''); }
+    function hasAnyMark(sess) { return Boolean(sess && sess.records && Object.values(sess.records).some(v => v === 'P' || v === 'A' || v === 'OD')); }
+    function resolveMark(sess, stuId) {
+      const raw = (sess && sess.records && sess.records[stuId]) || '';
+      return (raw === 'P' || raw === 'A' || raw === 'OD') ? raw : (hasAnyMark(sess) ? 'P' : '');
     }
 
     function updateHeaderMeta() {
       document.getElementById('nav-student-count').textContent = state.students.length;
-      const totalClasses = Object.keys(appStore.classes).length;
-      const parts = [state.meta.course, state.meta.batch, `${totalClasses} Class${totalClasses > 1 ? 'es' : ''}`].filter(Boolean);
-      document.getElementById('header-meta').textContent = parts.join(' • ');
+      const n = Object.keys(appStore.classes).length;
+      document.getElementById('header-meta').textContent = [state.meta.course, state.meta.batch, `${n} Class${n > 1 ? 'es' : ''}`].filter(Boolean).join(' • ');
     }
 
     function switchTab(tab) {
-      document.querySelectorAll('section.tab-panel').forEach(sec => {
-        sec.classList.toggle('hidden', sec.id !== `tab-${tab}`);
+      document.querySelectorAll('section.tab-panel').forEach(s => s.classList.toggle('hidden', s.id !== `tab-${tab}`));
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const a = b.dataset.tab === tab;
+        b.classList.toggle('bg-indigo-600', a); b.classList.toggle('text-white', a);
+        b.classList.toggle('bg-slate-100', !a); b.classList.toggle('text-slate-700', !a);
       });
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        const active = btn.dataset.tab === tab;
-        btn.classList.toggle('bg-indigo-600', active);
-        btn.classList.toggle('text-white', active);
-        btn.classList.toggle('bg-slate-100', !active);
-        btn.classList.toggle('text-slate-700', !active);
-      });
-      if (tab === 'mark') loadCurrentSession();
-      if (tab === 'students') renderStudentEditor();
+      if (tab === 'mark') { populateHourDropdown(false); loadCurrentSession(); }
+      if (tab === 'students') { renderStudentEditor(); renderTimetableGrid(); }
       if (tab === 'report') renderConsolidatedReport();
-    }
-
-    function getSessionKey() {
-      const d = document.getElementById('att-date').value;
-      const h = document.getElementById('att-hour').value;
-      return `${d}__${h}`;
+      if (tab === 'leave') renderLeaveModule();
     }
 
     function getDayKeyFromIsoDate(isoDate) {
       if (!isoDate || !isoDate.includes('-')) return '';
       const [y, m, d] = isoDate.split('-').map(Number);
-      const dt = new Date(y, m - 1, d);
-      const keys = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-      return keys[dt.getDay()] || '';
+      return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(y, m - 1, d).getDay()] || '';
     }
 
-    function applyTimetableHourForDate(isoDate, silent = false) {
-      const hourSel = document.getElementById('att-hour');
-      if (!hourSel) return;
-      const dayKey = getDayKeyFromIsoDate(isoDate);
-      const tt = normalizeTimetable(state.timetable);
-      const scheduled = tt[dayKey] || [];
-      const remScheduled = (tt.remedial && tt.remedial[dayKey]) || [];
-      if (scheduled.length > 0) {
-        const currentHourNum = parseInt(String(hourSel.value).replace(/\D/g, ''), 10);
-        const targetHour = scheduled.includes(currentHourNum) ? currentHourNum : scheduled[0];
-        hourSel.value = `Hour ${targetHour}`;
-        if (!silent) {
-          const listStr = scheduled.map(h => `Hour ${h}`).join(', ');
-          const remNote = remScheduled.length ? ` | Remedial: ${remScheduled.map(h => `H${h}`).join(', ')}` : '';
-          toast(`${dayKey} timetable: selected Hour ${targetHour} (Regular: ${listStr}${remNote})`);
+    function getLeavesForDate(isoDate) {
+      return (appStore.leaves || []).filter(lv => lv && lv.date === isoDate);
+    }
+
+    function populateHourDropdown(resetToFirst = false) {
+      const date = document.getElementById('att-date').value;
+      const sel = document.getElementById('att-hour');
+      const banner = document.getElementById('att-leave-banner');
+      if (!sel) return;
+      const prev = sel.value;
+      let available = [...ALL_HOURS];
+
+      const dayLeaves = getLeavesForDate(date);
+      const hiddenHours = new Set();
+      const notes = [];
+      dayLeaves.forEach(lv => {
+        const ltName = appStore.leaveTypes.find(t => t.id === lv.typeId)?.name || lv.typeId;
+        const adj = (lv.adjustments || []).map(a => {
+          if (a.hour) hiddenHours.add(a.hour);
+          return `${a.className || 'Class'} ${a.hour}${a.faculty ? ` → ${a.faculty}` : ''}`;
+        }).join('; ');
+        if (!(lv.adjustments || []).length) {
+          if (lv.session === 'Full Day') available.forEach(h => hiddenHours.add(h));
+          else if (lv.session === 'FN') ['Hour 1', 'Hour 2', 'Hour 3'].forEach(h => hiddenHours.add(h));
+          else if (lv.session === 'AN') ['Hour 4', 'Hour 5', 'Hour 6'].forEach(h => hiddenHours.add(h));
         }
-      } else if (remScheduled.length > 0) {
-        hourSel.value = 'Remedial';
-        if (!silent) {
-          toast(`${dayKey} timetable: selected Remedial (H${remScheduled.join(', H')})`);
-        }
-      } else {
-        hourSel.value = 'Hour 1';
+        notes.push(`${ltName} (${lv.session})${lv.reason ? ` — ${lv.reason}` : ''}${adj ? ` [${adj}]` : ''}`);
+      });
+
+      const filtered = available.filter(h => !hiddenHours.has(h));
+      if (banner) {
+        if (dayLeaves.length) { banner.classList.remove('hidden'); banner.textContent = `Leave Logged: ${notes.join(' | ')}`; }
+        else { banner.classList.add('hidden'); banner.textContent = ''; }
       }
+      sel.innerHTML = filtered.length
+        ? filtered.map(h => `<option value="${h}">${h}</option>`).join('')
+        : `<option value="">No unadjusted hours on leave day</option>`;
+      if (!resetToFirst && prev && filtered.includes(prev)) sel.value = prev;
     }
 
     function onDateChanged() {
-      const isoDate = document.getElementById('att-date').value;
-      applyTimetableHourForDate(isoDate, false);
+      populateHourDropdown(true);
       loadCurrentSession();
+    }
+
+    function getSessionKey() {
+      return `${document.getElementById('att-date').value}__${document.getElementById('att-hour').value}`;
     }
 
     function loadCurrentSession() {
@@ -1103,48 +940,29 @@
     function updateCurrentTopic() {
       const key = getSessionKey();
       const [date, hour] = key.split('__');
+      if (!hour) return;
       const topic = document.getElementById('att-topic').value.trim();
-      const existing = state.sessions[key];
-      if (!existing && !topic) return;
       if (!state.sessions[key]) state.sessions[key] = { date, hour, topic: '', records: {} };
       state.sessions[key].topic = topic;
       persist();
     }
 
-    function setStudentMark(studentId, status) {
+    function setStudentMark(stuId, status) {
       const key = getSessionKey();
       const [date, hour] = key.split('__');
-      if (!state.sessions[key]) {
-        state.sessions[key] = {
-          date,
-          hour,
-          topic: document.getElementById('att-topic').value.trim(),
-          records: {}
-        };
-      }
-      state.sessions[key].records[studentId] = status;
+      if (!hour) { toast('No available hour on this date.'); return; }
+      if (!state.sessions[key]) state.sessions[key] = { date, hour, topic: document.getElementById('att-topic').value.trim(), records: {} };
+      state.sessions[key].records[stuId] = status;
       persist();
       renderAttendanceRows(state.sessions[key]);
     }
 
     function markAllStudents(status) {
-      if (!state.students.length) {
-        toast('Import or add students first.');
-        return;
-      }
       const key = getSessionKey();
       const [date, hour] = key.split('__');
-      if (!state.sessions[key]) {
-        state.sessions[key] = {
-          date,
-          hour,
-          topic: document.getElementById('att-topic').value.trim(),
-          records: {}
-        };
-      }
-      state.students.forEach(s => {
-        state.sessions[key].records[s.id] = status;
-      });
+      if (!hour || !state.students.length) return;
+      if (!state.sessions[key]) state.sessions[key] = { date, hour, topic: document.getElementById('att-topic').value.trim(), records: {} };
+      state.students.forEach(s => { state.sessions[key].records[s.id] = status; });
       persist();
       renderAttendanceRows(state.sessions[key]);
     }
@@ -1153,197 +971,80 @@
       const key = getSessionKey();
       const [date, hour] = key.split('__');
       const sess = state.sessions[key];
+      const byReg = {};
+      const byName = {};
+      const rawRecords = sess ? { ...(sess.records || {}) } : {};
+      state.students.forEach(s => {
+        const st = resolveMark(sess, s.id);
+        if (!st) return;
+        const rKey = (s.regNo || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const nKey = (s.name || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (rKey) byReg[rKey] = st;
+        if (nKey) byName[nKey] = st;
+      });
       copiedHourData = {
-        date,
-        hour,
+        sourceClass: state.meta.course || state.meta.batch || 'Class',
+        sourceDate: date,
+        sourceHour: hour,
         topic: sess ? (sess.topic || '') : '',
-        records: sess ? { ...(sess.records || {}) } : {}
+        records: rawRecords,
+        byReg,
+        byName
       };
-      const pasteBtn = document.getElementById('btn-paste-hour');
-      if (pasteBtn) {
-        pasteBtn.disabled = false;
-        pasteBtn.textContent = `Paste (${hour})`;
-      }
-      toast(`Copied attendance from ${fmtDMY(date)} (${hour}).`);
+      const btn = document.getElementById('btn-paste-hour');
+      btn.disabled = false;
+      btn.textContent = `Paste (${hour})`;
+      toast(`Copied ${fmtDMY(date)} (${hour}) from ${copiedHourData.sourceClass}. You can now paste into any hour or subject!`);
     }
 
     function pasteHourAttendance() {
-      if (!copiedHourData) {
-        toast('Copy an hour first.');
-        return;
-      }
+      if (!copiedHourData) return;
       const key = getSessionKey();
       const [date, hour] = key.split('__');
+      if (!hour) return;
+      const mappedRecords = {};
+      let matched = 0;
+      state.students.forEach(s => {
+        if (copiedHourData.records && copiedHourData.records[s.id]) {
+          mappedRecords[s.id] = copiedHourData.records[s.id];
+          matched++;
+          return;
+        }
+        const rKey = (s.regNo || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const nKey = (s.name || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (rKey && copiedHourData.byReg && copiedHourData.byReg[rKey]) {
+          mappedRecords[s.id] = copiedHourData.byReg[rKey];
+          matched++;
+        } else if (nKey && copiedHourData.byName && copiedHourData.byName[nKey]) {
+          mappedRecords[s.id] = copiedHourData.byName[nKey];
+          matched++;
+        }
+      });
       state.sessions[key] = {
         date,
         hour,
         topic: copiedHourData.topic,
-        records: { ...copiedHourData.records }
+        records: matched ? mappedRecords : { ...(copiedHourData.records || {}) }
       };
       persist();
       loadCurrentSession();
-      toast(`Pasted attendance into ${fmtDMY(date)} (${hour}).`);
+      toast(`Pasted into ${fmtDMY(date)} (${hour}) — matched ${matched} student(s).`);
     }
 
     function deleteHourAttendance() {
       const key = getSessionKey();
-      const [date, hour] = key.split('__');
       delete state.sessions[key];
-      persist();
-      loadCurrentSession();
-      toast(`Deleted attendance for ${fmtDMY(date)} (${hour}).`);
-    }
-
-    function buildAhaliaOdooConsoleScript(absentList, odList, dateLabel, hourLabel, isoDate) {
-      const periodNum = (String(hourLabel || '').match(/\d+/) || [''])[0];
-      const payload = JSON.stringify({ date: dateLabel, isoDate: isoDate || '', hour: hourLabel, periodNum, ab: absentList, od: odList });
-      return `/* AHALIA_ODOO_PAYLOAD:${payload} */
-(() => {
-  const data = ${payload};
-  const setReactVal = (el, val) => {
-    const proto = el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
-    const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
-    if (setter) setter.call(el, val); else el.value = val;
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    el.dispatchEvent(new Event('change', { bubbles: true }));
-  };
-
-  // 1. Auto-set Date input (YYYY-MM-DD)
-  if (data.isoDate) {
-    const dateInput = document.querySelector('input[type="date"]');
-    if (dateInput && dateInput.value !== data.isoDate) {
-      setReactVal(dateInput, data.isoDate);
-    }
-  }
-
-  // 2. Auto-select Period / Hour dropdown
-  if (data.periodNum) {
-    const selects = Array.from(document.querySelectorAll('select'));
-    for (const sel of selects) {
-      const opts = Array.from(sel.options);
-      const match = opts.find(o => new RegExp('\\\\b(?:period|hour|hr)\\\\s*' + data.periodNum + '\\\\b', 'i').test(o.textContent || o.value));
-      if (match) {
-        if (sel.value !== match.value) setReactVal(sel, match.value);
-        break;
-      }
-    }
-  }
-
-  // 3. Mark Absentees (A) and OD after brief delay in case Date/Period triggers a refresh
-  setTimeout(() => {
-    const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    const abRegs = new Set(data.ab.map(x => norm(x.reg)).filter(Boolean));
-    const odRegs = new Set(data.od.map(x => norm(x.reg)).filter(Boolean));
-    const abNames = new Set(data.ab.map(x => norm(x.name)).filter(Boolean));
-    const odNames = new Set(data.od.map(x => norm(x.name)).filter(Boolean));
-
-    const allBtns = Array.from(document.querySelectorAll('button, [role="button"], label, span, div'))
-      .filter(el => el.children.length === 0 && /^(P|A|OD)$/.test(el.textContent.trim()));
-
-    const rowMap = new Map();
-    allBtns.forEach(btn => {
-      let box = btn.parentElement;
-      for (let i = 0; i < 6 && box; i++) {
-        const txt = box.innerText || '';
-        if (txt.length > 8 && txt.length < 260 && /\\bP\\b/.test(txt) && /\\bA\\b/.test(txt)) {
-          if (!rowMap.has(box)) rowMap.set(box, {});
-          const label = btn.textContent.trim();
-          if (!rowMap.get(box)[label]) rowMap.get(box)[label] = btn;
-          break;
-        }
-        box = box.parentElement;
-      }
-    });
-
-    let markedA = 0, markedOD = 0;
-    rowMap.forEach((btns, rowEl) => {
-      const lines = (rowEl.innerText || '').split('\\n').map(l => l.trim()).filter(Boolean);
-      const regLine = lines.find(l => /^[A-Z]{2,6}\\d{2}[A-Z]{1,4}\\d{2,4}$/i.test(l)) || lines[0] || '';
-      const nameLine = lines.find(l => l !== regLine && !/^(P|A|OD)$/.test(l)) || '';
-      const rKey = norm(regLine);
-      const nKey = norm(nameLine);
-
-      if (btns.P) btns.P.click();
-      if ((rKey && abRegs.has(rKey)) || (nKey && abNames.has(nKey))) {
-        if (btns.A) { btns.A.click(); markedA++; }
-      } else if ((rKey && odRegs.has(rKey)) || (nKey && odNames.has(nKey))) {
-        if (btns.OD) { btns.OD.click(); markedOD++; }
-      }
-    });
-    console.log(\`[Quick Attendance → Ahalia Odoo] ${dateLabel} (${hourLabel}): Marked \${markedA} Absent (A) and \${markedOD} OD across \${rowMap.size} student rows.\`);
-  }, 800);
-})();`;
-    }
-
-    function getAhaliaOdooBookmarkletHref() {
-      const code = `(async()=>{try{const raw=await navigator.clipboard.readText();const m=raw.match(/AHALIA_ODOO_PAYLOAD:(\\{[\\s\\S]*?\\})\\s*\\*\\//);if(!m){alert('Click "Copy Odoo Auto-Fill" in Quick Attendance first!');return;}const data=JSON.parse(m[1]);const setVal=(el,v)=>{const p=el.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;const s=Object.getOwnPropertyDescriptor(p,'value')?.set;if(s)s.call(el,v);else el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));};let changed=false;if(data.isoDate){const di=document.querySelector('input[type="date"]');if(di&&di.value!==data.isoDate){setVal(di,data.isoDate);changed=true;}}if(data.periodNum){for(const sel of document.querySelectorAll('select')){const mo=Array.from(sel.options).find(o=>new RegExp('\\\\b(?:period|hour|hr)\\\\s*'+data.periodNum+'\\\\b','i').test(o.textContent||o.value));if(mo){if(sel.value!==mo.value){setVal(sel,mo.value);changed=true;}break;}}}const runMark=(attempt)=>{const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const abRegs=new Set(data.ab.map(x=>norm(x.reg)).filter(Boolean));const odRegs=new Set(data.od.map(x=>norm(x.reg)).filter(Boolean));const abNames=new Set(data.ab.map(x=>norm(x.name)).filter(Boolean));const odNames=new Set(data.od.map(x=>norm(x.name)).filter(Boolean));const allBtns=Array.from(document.querySelectorAll('button,[role="button"],label,span,div')).filter(el=>el.children.length===0&&/^(P|A|OD)$/.test(el.textContent.trim()));if(allBtns.length===0&&attempt<5){setTimeout(()=>runMark(attempt+1),350);return;}const rowMap=new Map();allBtns.forEach(btn=>{let box=btn.parentElement;for(let i=0;i<6&&box;i++){const txt=box.innerText||'';if(txt.length>8&&txt.length<260&&/\\bP\\b/.test(txt)&&/\\bA\\b/.test(txt)){if(!rowMap.has(box))rowMap.set(box,{});const lbl=btn.textContent.trim();if(!rowMap.get(box)[lbl])rowMap.get(box)[lbl]=btn;break;}box=box.parentElement;}});let a=0,o=0;rowMap.forEach((btns,rowEl)=>{const lines=(rowEl.innerText||'').split('\\n').map(l=>l.trim()).filter(Boolean);const regLine=lines.find(l=>/^[A-Z]{2,6}\\d{2}[A-Z]{1,4}\\d{2,4}$/i.test(l))||lines[0]||'';const nameLine=lines.find(l=>l!==regLine&&!/^(P|A|OD)$/.test(l))||'';const rKey=norm(regLine),nKey=norm(nameLine);if(btns.P)btns.P.click();if((rKey&&abRegs.has(rKey))||(nKey&&abNames.has(nKey))){if(btns.A){btns.A.click();a++;}}else if((rKey&&odRegs.has(rKey))||(nKey&&odNames.has(nKey))){if(btns.OD){btns.OD.click();o++;}}});const b=document.createElement('div');b.textContent=data.date+' ('+data.hour+'): '+a+' Absent, '+o+' OD ('+rowMap.size+' rows)';b.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:999999;background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;font:700 13px sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)';document.body.appendChild(b);setTimeout(()=>b.remove(),3200);};setTimeout(()=>runMark(0),changed?800:100);}catch(e){alert('Allow clipboard permission or paste in Console (F12).');}})();`;
-      return 'javascript:' + encodeURIComponent(code);
-    }
-
-    function copyTextToClipboardSafe(text) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).catch(() => {});
-      }
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); } catch (e) {}
-      ta.remove();
-    }
-
-    function copyOdooAutoFillScript() {
-      if (!state.students.length) {
-        toast('Add or import students first.');
-        return;
-      }
-      const key = getSessionKey();
-      const [date, hour] = key.split('__');
-      const sess = state.sessions[key] || { date, hour, records: {} };
-      const absentList = [];
-      const odList = [];
-
-      state.students.forEach(s => {
-        const st = resolveMark(sess, s.id);
-        if (st === 'A') absentList.push({ reg: s.regNo || '', name: s.name || '' });
-        else if (st === 'OD') odList.push({ reg: s.regNo || '', name: s.name || '' });
-      });
-
-      const scriptText = buildAhaliaOdooConsoleScript(absentList, odList, fmtDMY(date), hour, date);
-      copyTextToClipboardSafe(scriptText);
-
-      const banner = document.getElementById('odoo-summary-banner');
-      if (banner) {
-        banner.textContent = `${fmtDMY(date)} (${hour}) — Ready to mark ${absentList.length} Absent (A) and ${odList.length} OD (all others P).`;
-      }
-      const box = document.getElementById('odoo-script-box');
-      if (box) box.value = scriptText;
-      const bmLink = document.getElementById('odoo-bookmarklet-link');
-      if (bmLink) bmLink.href = getAhaliaOdooBookmarkletHref();
-      document.getElementById('odoo-modal').classList.remove('hidden');
-      toast(`Copied Odoo Auto-Fill script (${absentList.length} AB, ${odList.length} OD)!`);
-    }
-
-    function reCopyOdooScriptText() {
-      const box = document.getElementById('odoo-script-box');
-      if (!box) return;
-      copyTextToClipboardSafe(box.value);
-      toast('Odoo Auto-Fill script copied again.');
+      persist(); loadCurrentSession(); toast('Deleted hour.');
     }
 
     function renderAttendanceRows(explicitSess) {
       const sess = explicitSess || state.sessions[getSessionKey()] || { records: {} };
       const records = sess.records || {};
-      const sessionStarted = hasAnyMark(sess);
+      const started = hasAnyMark(sess);
       let p = 0, ab = 0, od = 0, unmarked = 0;
       state.students.forEach(s => {
         const v = resolveMark(sess, s.id);
-        if (v === 'P') p++;
-        else if (v === 'A') ab++;
-        else if (v === 'OD') od++;
-        else unmarked++;
+        if (v === 'P') p++; else if (v === 'A') ab++; else if (v === 'OD') od++; else unmarked++;
       });
       document.getElementById('live-tally').textContent = `Present: ${p} | Absent: ${ab} | OD: ${od} | Unmarked: ${unmarked}`;
       document.getElementById('count-present').textContent = p;
@@ -1353,996 +1054,542 @@
 
       const box = document.getElementById('attendance-rows');
       if (!state.students.length) {
-        box.innerHTML = `<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">No students loaded for this class yet. Open <strong>2. Students</strong> to import an Excel/CSV sheet or add students manually.</div>`;
+        box.innerHTML = `<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">No students loaded yet. Open <strong>2. Students</strong> to import Excel/CSV or pull from Drive.</div>`;
         return;
       }
-
       const q = (document.getElementById('att-search').value || '').trim().toLowerCase();
-      const filtered = state.students.filter(s =>
-        !q ||
-        String(s.roll || '').includes(q) ||
-        (s.regNo || '').toLowerCase().includes(q) ||
-        (s.name || '').toLowerCase().includes(q)
-      );
-
+      const filtered = state.students.filter(s => !q || String(s.roll || '').includes(q) || (s.regNo || '').toLowerCase().includes(q) || (s.name || '').toLowerCase().includes(q));
       box.innerHTML = filtered.map((s, idx) => {
-        const st = sessionStarted ? resolveMark(sess, s.id) : (records[s.id] || '');
-        const rowTone = st === 'A'
-          ? 'bg-rose-50/70 border-rose-300'
-          : st === 'OD'
-            ? 'bg-amber-50/70 border-amber-300'
-            : 'bg-white border-slate-200';
-        return `
-          <div class="p-2.5 rounded-xl border ${rowTone} flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="text-sm font-bold text-slate-900 truncate">${s.roll || idx + 1}. ${s.name}</div>
-              <div class="text-[11px] font-mono text-slate-500">${s.regNo || 'No Register No'}</div>
-            </div>
-            <div class="grid grid-cols-3 gap-1.5 w-full sm:w-44 shrink-0">
-              <button type="button" onclick="setStudentMark('${s.id}', 'P')" class="h-10 rounded-xl text-xs font-extrabold transition ${st === 'P' ? 'bg-emerald-600 text-white shadow' : 'bg-slate-100 text-slate-700'}">P</button>
-              <button type="button" onclick="setStudentMark('${s.id}', 'A')" class="h-10 rounded-xl text-xs font-extrabold transition ${st === 'A' ? 'bg-rose-600 text-white shadow' : 'bg-slate-100 text-slate-700'}">AB</button>
-              <button type="button" onclick="setStudentMark('${s.id}', 'OD')" class="h-10 rounded-xl text-xs font-extrabold transition ${st === 'OD' ? 'bg-amber-500 text-white shadow' : 'bg-slate-100 text-slate-700'}">OD</button>
-            </div>
+        const st = started ? resolveMark(sess, s.id) : (records[s.id] || '');
+        const tone = st === 'A' ? 'bg-rose-50/70 border-rose-300' : st === 'OD' ? 'bg-amber-50/70 border-amber-300' : 'bg-white border-slate-200';
+        return `<div class="p-2.5 rounded-xl border ${tone} flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-slate-900 truncate">${s.roll || idx + 1}. ${s.name}</div>
+            <div class="text-[11px] font-mono text-slate-500">${s.regNo || 'No Register No'}</div>
           </div>
-        `;
+          <div class="grid grid-cols-3 gap-1.5 w-full sm:w-44 shrink-0">
+            <button type="button" onclick="setStudentMark('${s.id}','P')" class="h-10 rounded-xl text-xs font-extrabold ${st === 'P' ? 'bg-emerald-600 text-white shadow' : 'bg-slate-100 text-slate-700'}">P</button>
+            <button type="button" onclick="setStudentMark('${s.id}','A')" class="h-10 rounded-xl text-xs font-extrabold ${st === 'A' ? 'bg-rose-600 text-white shadow' : 'bg-slate-100 text-slate-700'}">AB</button>
+            <button type="button" onclick="setStudentMark('${s.id}','OD')" class="h-10 rounded-xl text-xs font-extrabold ${st === 'OD' ? 'bg-amber-500 text-white shadow' : 'bg-slate-100 text-slate-700'}">OD</button>
+          </div>
+        </div>`;
       }).join('');
     }
 
+    function copyTextToClipboardSafe(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(() => {});
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+    }
+
+    function copyOdooAutoFillScript() {
+      const key = getSessionKey();
+      const [date, hour] = key.split('__');
+      const sess = state.sessions[key] || { records: {} };
+      const ab = [], od = [];
+      state.students.forEach(s => {
+        const st = resolveMark(sess, s.id);
+        if (st === 'A') ab.push({ reg: s.regNo || '', name: s.name || '' });
+        else if (st === 'OD') od.push({ reg: s.regNo || '', name: s.name || '' });
+      });
+      const payload = JSON.stringify({ date: fmtDMY(date), hour, ab, od });
+      const script = `/* AHALIA_ODOO_PAYLOAD:${payload} */\n(()=>{const d=${payload};const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const abR=new Set(d.ab.map(x=>norm(x.reg)).filter(Boolean)),odR=new Set(d.od.map(x=>norm(x.reg)).filter(Boolean));document.querySelectorAll('tr').forEach(r=>{const t=norm(r.innerText);const isAb=[...abR].some(k=>t.includes(k)),isOd=[...odR].some(k=>t.includes(k));if(!isAb&&!isOd)return;const target=isAb?'A':'OD';const b=[...r.querySelectorAll('button,label')].find(x=>x.innerText.trim()===target);if(b)b.click();});})();`;
+      copyTextToClipboardSafe(script);
+      document.getElementById('odoo-summary-banner').textContent = `${fmtDMY(date)} (${hour}) — ${ab.length} Absent (A), ${od.length} OD.`;
+      document.getElementById('odoo-script-box').value = script;
+      document.getElementById('odoo-bookmarklet-link').href = 'javascript:' + encodeURIComponent(script);
+      document.getElementById('odoo-modal').classList.remove('hidden');
+      toast('Odoo Auto-Fill copied!');
+    }
+    function reCopyOdooScriptText() {
+      copyTextToClipboardSafe(document.getElementById('odoo-script-box').value);
+      toast('Copied again.');
+    }
+
+    /* ---------- Meta, Timetable & Students ---------- */
     function loadMetaInputs() {
       document.getElementById('meta-course').value = state.meta.course || '';
       document.getElementById('meta-batch').value = state.meta.batch || '';
-      const semEl = document.getElementById('meta-semester');
-      if (semEl) semEl.value = state.meta.semester || '';
       document.getElementById('meta-faculty').value = state.meta.faculty || '';
-      renderLogoBox();
+      document.getElementById('logo-box').innerHTML = state.meta.logoDataUrl
+        ? `<img src="${state.meta.logoDataUrl}" alt="College Logo" class="max-h-12 object-contain" />`
+        : `<span class="text-xs text-slate-400">No college logo uploaded</span>`;
     }
-
     function saveMeta() {
       state.meta.course = document.getElementById('meta-course').value.trim();
       state.meta.batch = document.getElementById('meta-batch').value.trim();
-      const semEl = document.getElementById('meta-semester');
-      if (semEl) state.meta.semester = semEl.value.trim();
       state.meta.faculty = document.getElementById('meta-faculty').value.trim();
-      persist();
+      persist(true);
     }
-
-    function uploadLogo(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        Object.values(appStore.classes).forEach(cls => {
-          if (!cls.meta) cls.meta = {};
-          cls.meta.logoDataUrl = reader.result;
-        });
-        renderLogoBox();
-        persist();
-        toast('Logo saved and synced across all classes.');
+    function uploadLogo(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        Object.values(appStore.classes).forEach(c => { if (!c.meta) c.meta = {}; c.meta.logoDataUrl = r.result; });
+        loadMetaInputs(); persist(); toast('Logo synced across all classes.');
       };
-      reader.readAsDataURL(file);
-      event.target.value = '';
+      r.readAsDataURL(f); e.target.value = '';
     }
-
     function removeLogo() {
-      Object.values(appStore.classes).forEach(cls => {
-        if (cls.meta) cls.meta.logoDataUrl = '';
-      });
-      renderLogoBox();
-      persist();
-      toast('Logo removed from all classes.');
+      Object.values(appStore.classes).forEach(c => { if (c.meta) c.meta.logoDataUrl = ''; });
+      loadMetaInputs(); persist();
     }
 
-    function renderLogoBox() {
-      const box = document.getElementById('logo-box');
-      box.innerHTML = state.meta.logoDataUrl
-        ? `<img src="${state.meta.logoDataUrl}" alt="College Logo" class="max-h-12 object-contain" />`
-        : `<span class="text-xs text-slate-400">No college logo uploaded</span>`;
+    function toggleTimetableSlot(dayKey, hourNum) {
+      state.timetable = normalizeTimetable(state.timetable);
+      const reg = state.timetable[dayKey] || [];
+      const rem = state.timetable.remedial[dayKey] || [];
+      const ri = reg.indexOf(hourNum), mi = rem.indexOf(hourNum);
+      if (ri === -1 && mi === -1) { reg.push(hourNum); reg.sort((a, b) => a - b); }
+      else if (ri !== -1) { reg.splice(ri, 1); rem.push(hourNum); rem.sort((a, b) => a - b); }
+      else { rem.splice(mi, 1); }
+      persist(); renderTimetableGrid(); populateHourDropdown(false);
+    }
+    function clearActiveClassTimetable() {
+      state.timetable = createEmptyTimetable();
+      persist(); renderTimetableGrid(); populateHourDropdown(false);
+    }
+    function renderTimetableGrid() {
+      const box = document.getElementById('timetable-grid-box');
+      if (!box) return;
+      const tt = normalizeTimetable(state.timetable);
+      const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      box.innerHTML = `<table class="w-full border-collapse text-xs text-center">
+        <thead><tr class="bg-amber-50 text-amber-950">
+          <th class="border border-amber-200 px-2 py-1.5 text-left font-extrabold">Day</th>
+          ${[1,2,3,4,5,6].map(h => `<th class="border border-amber-200 px-1.5 py-1.5 font-extrabold">Hour ${h}</th>`).join('')}
+        </tr></thead>
+        <tbody>${days.map(d => `<tr>
+          <td class="border border-slate-200 px-2 py-1.5 text-left font-bold">${d}</td>
+          ${[1,2,3,4,5,6].map(h => {
+            const isH = (tt[d] || []).includes(h);
+            const isR = (tt.remedial[d] || []).includes(h);
+            return `<td class="border border-slate-200 p-1">
+              <button type="button" onclick="toggleTimetableSlot('${d}', ${h})" class="w-full py-1.5 rounded-lg text-[11px] font-extrabold ${isH ? 'bg-indigo-600 text-white' : isR ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-500'}">
+                ${isH ? 'H' : isR ? 'R' : '—'}
+              </button>
+            </td>`;
+          }).join('')}
+        </tr>`).join('')}</tbody>
+      </table>`;
     }
 
     function renderStudentEditor() {
       const box = document.getElementById('student-editor-list');
       if (!box) return;
-      if (!state.students.length) {
-        box.innerHTML = `<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">No students added yet. Click <strong>Import Excel / CSV</strong> or <strong>+ Add</strong> above.</div>`;
-        return;
-      }
-      box.innerHTML = state.students.map((s, idx) => `
+      if (!state.students.length) { box.innerHTML = `<div class="rounded-xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">No students added yet.</div>`; return; }
+      box.innerHTML = state.students.map((s, i) => `
         <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap sm:flex-nowrap items-center gap-2">
-          <span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 text-xs font-extrabold">#${s.roll || idx + 1}</span>
-          <input type="text" value="${s.regNo || ''}" onchange="state.students[${idx}].regNo = this.value.trim().toUpperCase(); persist();" placeholder="Register No" class="w-36 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono uppercase" />
-          <input type="text" value="${s.name || ''}" onchange="state.students[${idx}].name = this.value.trim(); persist();" placeholder="Student Name" class="flex-1 min-w-[180px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold" />
-          <button type="button" onclick="removeStudent(${idx})" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">Remove</button>
+          <span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 text-xs font-extrabold">#${s.roll || i + 1}</span>
+          <input type="text" value="${s.regNo || ''}" onchange="state.students[${i}].regNo=this.value.trim().toUpperCase(); persist();" placeholder="Register No" class="w-36 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono uppercase" />
+          <input type="text" value="${s.name || ''}" onchange="state.students[${i}].name=this.value.trim(); persist();" placeholder="Student Name" class="flex-1 min-w-[160px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold" />
+          <button type="button" onclick="state.students.splice(${i},1); state.students.forEach((x,j)=>x.roll=j+1); persist(); renderStudentEditor(); renderAttendanceRows();" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">Remove</button>
         </div>
       `).join('');
     }
-
     function addManualStudent() {
       const n = state.students.length + 1;
-      state.students.push({
-        id: `stu_${Date.now()}_${n}`,
-        roll: n,
-        regNo: '',
-        name: `Student ${n}`
-      });
-      persist();
-      renderStudentEditor();
-      renderAttendanceRows();
+      state.students.push({ id: `stu_${Date.now()}_${n}`, roll: n, regNo: '', name: `Student ${n}` });
+      persist(); renderStudentEditor(); renderAttendanceRows();
     }
-
-    function removeStudent(idx) {
-      state.students.splice(idx, 1);
-      state.students.forEach((s, i) => { s.roll = i + 1; });
-      persist();
-      renderStudentEditor();
-      renderAttendanceRows();
-    }
-
     function sortStudentsAlphabetical() {
       state.students.sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
       state.students.forEach((s, i) => { s.roll = i + 1; });
-      persist();
-      renderStudentEditor();
-      renderAttendanceRows();
-      toast('Sorted students A–Z.');
+      persist(); renderStudentEditor(); renderAttendanceRows(); toast('Sorted A–Z.');
     }
-
     function clearStudentsTwoStep() {
       const btn = document.getElementById('btn-clear-students');
-      if (btn && btn.dataset.armed !== '1') {
-        btn.dataset.armed = '1';
-        btn.textContent = 'Confirm Clear';
-        setTimeout(() => {
-          btn.dataset.armed = '0';
-          btn.textContent = 'Clear List';
-        }, 3200);
-        return;
-      }
-      if (btn) {
-        btn.dataset.armed = '0';
-        btn.textContent = 'Clear List';
-      }
-      state.students = [];
-      state.sessions = {};
-      persist();
-      renderStudentEditor();
-      renderAttendanceRows();
-      renderConsolidatedReport();
-      toast('Cleared student list for this class.');
+      if (btn.dataset.armed !== '1') { btn.dataset.armed = '1'; btn.textContent = 'Confirm Clear'; setTimeout(() => { btn.dataset.armed = '0'; btn.textContent = 'Clear List'; }, 3000); return; }
+      btn.dataset.armed = '0'; btn.textContent = 'Clear List';
+      state.students = []; state.sessions = {}; persist(); renderStudentEditor(); renderAttendanceRows(); renderConsolidatedReport();
     }
-
-    async function importStudentsFile(event) {
-      const file = event.target.files[0];
-      if (!file) return;
+    async function importStudentsFile(e) {
+      const f = e.target.files[0]; if (!f) return;
       try {
         await ensureXlsx();
-        const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: 'array' });
+        const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
         const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
-
-        const isRegLike = (val) => {
-          const s = String(val || '').trim().toUpperCase();
-          return /^[A-Z]{2,6}\d{2}[A-Z]{1,4}\d{2,4}$/.test(s) || (/^[A-Z0-9\-\/]{6,18}$/.test(s) && /\d/.test(s) && /[A-Z]/.test(s));
-        };
-        const isHeaderCell = (val) => /\b(sl\.?\s*no|roll|reg(?:ister)?\s*(?:no|num|number|id)?|ktu\s*id|univ(?:ersity)?|student\s*name|candidate|name)\b/i.test(String(val || '').trim());
-
-        let headerRow = -1, nameCol = -1, regCol = -1;
+        let hRow = -1, nCol = -1, rCol = -1;
         for (let r = 0; r < Math.min(rows.length, 15); r++) {
-          const cells = rows[r].map(c => String(c || '').trim().toLowerCase());
-          const rIdx = cells.findIndex(c => c.includes('reg') || c.includes('ktu') || c.includes('univ'));
-          const nIdx = cells.findIndex((c, idx) =>
-            idx !== rIdx &&
-            (c.includes('student name') || c.includes('candidate') || c === 'name' || (c.includes('name') && !c.includes('reg') && !c.includes('college') && !c.includes('course')))
-          );
-          if (nIdx !== -1 || rIdx !== -1) {
-            headerRow = r;
-            regCol = rIdx;
-            nameCol = nIdx;
-            break;
-          }
+          const cs = rows[r].map(c => String(c || '').trim().toLowerCase());
+          const ri = cs.findIndex(c => c.includes('reg') || c.includes('ktu'));
+          const ni = cs.findIndex((c, i) => i !== ri && c.includes('name'));
+          if (ni !== -1 || ri !== -1) { hRow = r; rCol = ri; nCol = ni; break; }
         }
-
-        const startRow = headerRow === -1 ? 0 : headerRow + 1;
         const imported = [];
-        for (let r = startRow; r < rows.length; r++) {
-          const rowCells = rows[r].map(c => String(c || '').trim());
-          if (rowCells.every(c => !c)) continue;
-
-          let regNo = regCol !== -1 ? (rowCells[regCol] || '').toUpperCase() : '';
-          let nm = nameCol !== -1 ? (rowCells[nameCol] || '') : '';
-
-          if (!regNo) {
-            const foundRegIdx = rowCells.findIndex(c => isRegLike(c));
-            if (foundRegIdx !== -1) regNo = rowCells[foundRegIdx].toUpperCase();
-          }
-          if (!nm || isRegLike(nm) || isHeaderCell(nm)) {
-            const foundName = rowCells.find(c =>
-              c.length >= 2 &&
-              !/^\d+$/.test(c) &&
-              !isRegLike(c) &&
-              !isHeaderCell(c) &&
-              /[a-zA-Z]{2,}/.test(c)
-            );
-            nm = foundName || '';
-          }
-
-          if (!nm || isHeaderCell(nm)) continue;
-          imported.push({
-            id: `stu_${Date.now()}_${imported.length}`,
-            roll: imported.length + 1,
-            regNo,
-            name: nm
-          });
+        for (let r = hRow + 1; r < rows.length; r++) {
+          const rc = rows[r].map(c => String(c || '').trim());
+          const nm = nCol !== -1 ? rc[nCol] : rc.find(x => x.length > 2 && /[a-zA-Z]/.test(x));
+          if (!nm) continue;
+          imported.push({ id: `stu_${Date.now()}_${imported.length}`, roll: imported.length + 1, regNo: rCol !== -1 ? (rc[rCol] || '').toUpperCase() : '', name: nm });
         }
-
-        if (imported.length) {
-          state.students = imported;
-          persist();
-          renderStudentEditor();
-          renderAttendanceRows();
-          renderConsolidatedReport();
-          toast(`Imported ${imported.length} students.`);
-        } else {
-          toast('No student names found in file.');
-        }
-      } catch (e) {
-        toast('Could not import Excel / CSV file.');
-      }
-      event.target.value = '';
+        if (imported.length) { state.students = imported; persist(); renderStudentEditor(); renderAttendanceRows(); toast(`Imported ${imported.length} students.`); }
+      } catch (err) { toast('Import failed.'); }
+      e.target.value = '';
     }
 
-    function toggleTimetableSlot(dayKey, hourNum) {
-      state.timetable = normalizeTimetable(state.timetable);
-      const regArr = state.timetable[dayKey] || [];
-      const remArr = (state.timetable.remedial && state.timetable.remedial[dayKey]) || [];
-      const regIdx = regArr.indexOf(hourNum);
-      const remIdx = remArr.indexOf(hourNum);
-
-      // Cycle: Empty -> Regular (H#) -> Remedial (H# (R)) -> Empty
-      if (regIdx === -1 && remIdx === -1) {
-        regArr.push(hourNum);
-        regArr.sort((a, b) => a - b);
-        state.timetable[dayKey] = regArr;
-      } else if (regIdx !== -1) {
-        regArr.splice(regIdx, 1);
-        state.timetable[dayKey] = regArr;
-        remArr.push(hourNum);
-        remArr.sort((a, b) => a - b);
-        state.timetable.remedial[dayKey] = remArr;
-      } else {
-        remArr.splice(remIdx, 1);
-        state.timetable.remedial[dayKey] = remArr;
-      }
-
-      persist();
-      renderTimetableGrid();
-      applyTimetableHourForDate(document.getElementById('att-date')?.value, true);
-      loadCurrentSession();
-    }
-
-    function clearActiveClassTimetable() {
-      state.timetable = createEmptyTimetable();
-      persist();
-      renderTimetableGrid();
-      toast('Cleared weekly timetable for this class.');
-    }
-
-    function renderTimetableGrid() {
-      const box = document.getElementById('timetable-grid-box');
-      if (!box) return;
-      const tt = normalizeTimetable(state.timetable);
-      const days = [
-        { key: 'Mon', label: 'Monday' },
-        { key: 'Tue', label: 'Tuesday' },
-        { key: 'Wed', label: 'Wednesday' },
-        { key: 'Thu', label: 'Thursday' },
-        { key: 'Fri', label: 'Friday' },
-        { key: 'Sat', label: 'Saturday' }
-      ];
-      box.innerHTML = `
-        <div class="mb-1.5 text-[11px] text-slate-600 flex flex-wrap items-center justify-between gap-1">
-          <span>Click any slot to cycle: <strong>—</strong> → <span class="text-indigo-700 font-bold">H# ✓ (Regular)</span> → <span class="text-amber-700 font-bold">H# (R) (Remedial)</span></span>
-        </div>
-        <table class="w-full border-collapse text-xs text-center">
-          <thead>
-            <tr class="bg-amber-50 text-amber-950">
-              <th class="border border-amber-200 px-2 py-1.5 text-left font-extrabold">Day</th>
-              ${[1, 2, 3, 4, 5, 6].map(h => `<th class="border border-amber-200 px-1.5 py-1.5 font-extrabold">Hour ${h}</th>`).join('')}
-            </tr>
-          </thead>
-          <tbody>
-            ${days.map(d => `
-              <tr>
-                <td class="border border-slate-200 px-2 py-1.5 text-left font-bold text-slate-700">${d.label}</td>
-                ${[1, 2, 3, 4, 5, 6].map(h => {
-                  const active = (tt[d.key] || []).includes(h);
-                  const isRem = ((tt.remedial && tt.remedial[d.key]) || []).includes(h);
-                  return `
-                    <td class="border border-slate-200 p-1">
-                      <button type="button" onclick="toggleTimetableSlot('${d.key}', ${h})" class="w-full py-1 rounded-lg text-[11px] font-extrabold transition ${active ? 'bg-indigo-600 text-white shadow-sm' : isRem ? 'bg-amber-500 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-500'}">
-                        ${active ? `H${h} ✓` : isRem ? `H${h} (R)` : '—'}
-                      </button>
-                    </td>
-                  `;
-                }).join('')}
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      `;
-    }
-
-    function buildCourseSearchTokens() {
-      const courseStr = String(state.meta.course || '').trim();
-      const batchStr = String(state.meta.batch || '').trim();
-      const tokens = [];
-      const codeMatch = courseStr.match(/\b([A-Z]{2,5}\s*\d{3,4}[A-Z]?)\b/i);
-      if (codeMatch) {
-        const compact = codeMatch[1].replace(/\s+/g, '').toUpperCase();
-        tokens.push(compact);
-        tokens.push(codeMatch[1].toUpperCase());
-      }
-      const cleanedName = courseStr
-        .replace(/\b[A-Z]{2,5}\s*\d{3,4}[A-Z]?\b/gi, '')
-        .replace(/[—–\-:|()]/g, ' ')
-        .trim();
-      if (cleanedName.length >= 4) {
-        tokens.push(cleanedName.toUpperCase());
-        cleanedName.split(/\s+/).filter(w => w.length >= 5).forEach(w => tokens.push(w.toUpperCase()));
-      }
-      if (batchStr.length >= 3) {
-        tokens.push(batchStr.toUpperCase());
-      }
-      return Array.from(new Set(tokens));
-    }
-
-    function matchCourseInCell(cellText, tokens, excludeRemedial = true) {
-      const up = String(cellText || '').toUpperCase().trim();
-      if (!up || !tokens.length) return false;
-      const isRemedialTag = /\(\s*R\s*(?:\/|\))|\bREMEDIAL\b/.test(up);
-      if (excludeRemedial && isRemedialTag) return false;
-      const upCompact = up.replace(/\s+/g, '');
-      return tokens.some(tok => {
-        const t = tok.trim();
-        if (!t) return false;
-        if (t.length <= 5 && /^[A-Z0-9]+$/.test(t)) {
-          return new RegExp(`(?:^|[^A-Z0-9])${t}(?:[^A-Z0-9]|$|\\()`).test(up);
-        }
-        return up.includes(t) || upCompact.includes(t.replace(/\s+/g, ''));
-      });
-    }
-
-    function matchRemedialCourseInCell(cellText, tokens) {
-      const up = String(cellText || '').toUpperCase().trim();
-      if (!up || !/\(\s*R\s*(?:\/|\))|\bREMEDIAL\b/.test(up)) return false;
-      return matchCourseInCell(up, tokens, false);
-    }
-
-    function extractAbbreviationTokensFromGrid(gridRows, baseTokens) {
-      const extraTokens = [...baseTokens];
-      for (let r = 0; r < gridRows.length; r++) {
-        const row = gridRows[r];
-        if (!Array.isArray(row) || !row.length) continue;
-        const rowStr = row.join(' ');
-        const nextRowStr = Array.isArray(gridRows[r + 1]) ? gridRows[r + 1].join(' ') : '';
-        const prevRowStr = Array.isArray(gridRows[r - 1]) ? gridRows[r - 1].join(' ') : '';
-        const combinedContext = `${prevRowStr} ${rowStr} ${nextRowStr}`;
-
-        const candidateAbbrs = [];
-        const firstCell = String(row[0] || '').trim().toUpperCase();
-        if (/^[A-Z]{2,6}$/.test(firstCell)) candidateAbbrs.push(firstCell);
-        const inlineMatch = rowStr.match(/^\s*([A-Z]{2,6})\s+[A-Z]{2,5}\s*\d{3,4}/i);
-        if (inlineMatch) candidateAbbrs.push(inlineMatch[1].toUpperCase());
-
-        for (const abbr of candidateAbbrs) {
-          if (/^(MON|TUE|WED|THU|FRI|SAT|DAY|SL|NO|SEM|L|T|P|R|HOD|NAAC|NBA|ISO)$/.test(abbr)) continue;
-          if (matchCourseInCell(rowStr, baseTokens) || matchCourseInCell(combinedContext, baseTokens)) {
-            extraTokens.push(abbr);
-          }
-        }
-      }
-      return Array.from(new Set(extraTokens));
-    }
-
-    function parseTimetableRowsIntoSchedule(gridRows) {
-      const baseTokens = buildCourseSearchTokens();
-      if (!baseTokens.length) return { matched: 0, reason: 'no_tokens' };
-      const tokens = extractAbbreviationTokensFromGrid(gridRows, baseTokens);
-
-      const dayMatchers = [
-        { key: 'Mon', re: /^(?:mon|monday)$/i },
-        { key: 'Tue', re: /^(?:tue|tues|tuesday)$/i },
-        { key: 'Wed', re: /^(?:wed|wednesday)$/i },
-        { key: 'Thu', re: /^(?:thu|thur|thurs|thursday)$/i },
-        { key: 'Fri', re: /^(?:fri|friday)$/i },
-        { key: 'Sat', re: /^(?:sat|saturday)$/i }
-      ];
-
-      let hourColMap = null;
-      for (let r = 0; r < Math.min(gridRows.length, 20); r++) {
-        const row = gridRows[r];
-        const foundCols = {};
-        row.forEach((cell, cIdx) => {
-          const s = String(cell || '').trim();
-          if (/break|lunch|tea|timings|session/i.test(s)) return;
-          const hm = s.match(/^(?:hour|hr|period|p|h)?\s*([1-6])(?:\s*(?:st|nd|rd|th))?$/i) || s.match(/\b(?:hour|hr|period)\s*([1-6])\b/i);
-          if (hm) {
-            const hNum = parseInt(hm[1], 10);
-            if (!foundCols[hNum]) foundCols[hNum] = cIdx;
-          }
-        });
-        if (Object.keys(foundCols).length >= 3) {
-          hourColMap = foundCols;
-          break;
-        }
-      }
-
-      const detected = createEmptyTimetable();
-      let matched = 0;
-      let remMatched = 0;
-
-      for (const row of gridRows) {
-        if (!Array.isArray(row) || !row.length) continue;
-        const rowJoined = row.join(' ');
-        if (/friday\s*timings/i.test(rowJoined)) continue;
-
-        let dayKey = '';
-        let dayColIdx = -1;
-        for (let c = 0; c < Math.min(row.length, 3); c++) {
-          const cellClean = String(row[c] || '').trim();
-          const hit = dayMatchers.find(d => d.re.test(cellClean));
-          if (hit) {
-            dayKey = hit.key;
-            dayColIdx = c;
-            break;
-          }
-        }
-        if (!dayKey) continue;
-
-        if (hourColMap) {
-          Object.entries(hourColMap).forEach(([hStr, cIdx]) => {
-            const hNum = parseInt(hStr, 10);
-            if (matchCourseInCell(row[cIdx], tokens, true)) {
-              if (!detected[dayKey].includes(hNum)) {
-                detected[dayKey].push(hNum);
-                matched++;
-              }
-            } else if (matchRemedialCourseInCell(row[cIdx], tokens)) {
-              if (!detected.remedial[dayKey].includes(hNum)) {
-                detected.remedial[dayKey].push(hNum);
-                remMatched++;
-              }
-            }
-          });
-        } else {
-          let periodCounter = 0;
-          for (let c = dayColIdx + 1; c < row.length && periodCounter < 6; c++) {
-            const cellStr = String(row[c] || '').trim();
-            if (!cellStr || /^(break|tea|lunch|recess|interval|tea\s*break|lunch\s*break)$/i.test(cellStr)) continue;
-            periodCounter++;
-            if (matchCourseInCell(cellStr, tokens, true)) {
-              if (!detected[dayKey].includes(periodCounter)) {
-                detected[dayKey].push(periodCounter);
-                matched++;
-              }
-            } else if (matchRemedialCourseInCell(cellStr, tokens)) {
-              if (!detected.remedial[dayKey].includes(periodCounter)) {
-                detected.remedial[dayKey].push(periodCounter);
-                remMatched++;
-              }
-            }
-          }
-        }
-      }
-
-      ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(k => {
-        detected[k].sort((a, b) => a - b);
-        detected.remedial[k].sort((a, b) => a - b);
-      });
-      return { matched, remMatched, schedule: detected };
-    }
-
-    async function extractPdfGridRows(arrayBuffer) {
-      await ensurePdfJs();
-      const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-      const allRows = [];
-
-      for (let p = 1; p <= pdf.numPages; p++) {
-        const page = await pdf.getPage(p);
-        const content = await page.getTextContent();
-        const items = (content.items || [])
-          .filter(it => String(it.str || '').trim())
-          .map(it => ({
-            str: String(it.str).trim(),
-            x: it.transform[4],
-            y: it.transform[5]
-          }));
-
-        const periodCandidateGroups = [];
-        items.forEach(it => {
-          if (/^[1-6]$/.test(it.str)) {
-            const grp = periodCandidateGroups.find(g => Math.abs(g.y - it.y) <= 8);
-            if (grp) grp.items.push(it);
-            else periodCandidateGroups.push({ y: it.y, items: [it] });
-          }
-        });
-        let periodCenters = null;
-        for (const grp of periodCandidateGroups) {
-          const cols = {};
-          grp.items.sort((a, b) => a.x - b.x).forEach(it => {
-            const n = parseInt(it.str, 10);
-            if (!cols[n]) cols[n] = it.x;
-          });
-          if (Object.keys(cols).length >= 5) {
-            periodCenters = cols;
-            break;
-          }
-        }
-
-        const dayRegex = /^(mon|tue|tues|wed|thu|thur|thurs|fri|sat|monday|tuesday|wednesday|thursday|friday|saturday)$/i;
-        const dayMarkers = items
-          .filter(it => dayRegex.test(it.str) && it.x < 180)
-          .sort((a, b) => b.y - a.y);
-
-        if (dayMarkers.length && periodCenters) {
-          const minPeriodX = Math.min(...Object.values(periodCenters)) - 35;
-          dayMarkers.forEach((dm, dIdx) => {
-            const prevY = dIdx > 0 ? dayMarkers[dIdx - 1].y : dm.y + 32;
-            const nextY = dIdx < dayMarkers.length - 1 ? dayMarkers[dIdx + 1].y : dm.y - 32;
-            const upperBound = (dm.y + prevY) / 2;
-            const lowerBound = (dm.y + nextY) / 2;
-
-            const alignedRow = [dm.str, '', '', '', '', '', ''];
-            items.forEach(it => {
-              if (it === dm || it.x < minPeriodX) return;
-              if (it.y > upperBound || it.y < lowerBound) return;
-              if (/^(tea|lunch|break|friday|timings|session|time|a\.m\.|p\.m\.)$/i.test(it.str)) return;
-              if (/^\d{1,2}:\d{2}$/.test(it.str)) return;
-
-              let bestH = 1;
-              let bestDist = Infinity;
-              Object.entries(periodCenters).forEach(([hStr, cx]) => {
-                const dist = Math.abs(it.x - cx);
-                if (dist < bestDist) {
-                  bestDist = dist;
-                  bestH = parseInt(hStr, 10);
-                }
-              });
-              if (bestDist < 65) {
-                alignedRow[bestH] = alignedRow[bestH] ? `${alignedRow[bestH]} ${it.str}` : it.str;
-              }
-            });
-            allRows.push(alignedRow);
-          });
-        }
-
-        const sortedForLines = [...items].sort((a, b) => (Math.abs(b.y - a.y) > 7 ? b.y - a.y : a.x - b.x));
-        const lineGroups = [];
-        for (const item of sortedForLines) {
-          const existing = lineGroups.find(g => Math.abs(g.y - item.y) <= 7);
-          if (existing) existing.items.push(item);
-          else lineGroups.push({ y: item.y, items: [item] });
-        }
-
-        for (const grp of lineGroups) {
-          grp.items.sort((a, b) => a.x - b.x);
-          const cells = [];
-          for (const it of grp.items) {
-            const prev = cells[cells.length - 1];
-            if (prev && (it.x - prev.endX) < 16) {
-              prev.text += ' ' + it.str;
-              prev.endX = it.x + (it.str.length * 4);
-            } else {
-              cells.push({ text: it.str, endX: it.x + (it.str.length * 4) });
-            }
-          }
-          allRows.push(cells.map(c => c.text.trim()));
-        }
-      }
-      return allRows;
-    }
-
-    async function importTimetableFile(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      try {
-        let gridRows = [];
-        if (file.name.toLowerCase().endsWith('.pdf')) {
-          const buf = await file.arrayBuffer();
-          gridRows = await extractPdfGridRows(buf);
-        } else {
-          await ensureXlsx();
-          const buf = await file.arrayBuffer();
-          const wb = XLSX.read(buf, { type: 'array' });
-          gridRows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
-        }
-
-        const res = parseTimetableRowsIntoSchedule(gridRows);
-        if (res.reason === 'no_tokens') {
-          toast('Enter Course Code & Name first so the PDF parser can match your subject.');
-        } else if (res.matched > 0 || res.remMatched > 0) {
-          state.timetable = res.schedule;
-          persist();
-          renderTimetableGrid();
-          applyTimetableHourForDate(document.getElementById('att-date')?.value, true);
-          loadCurrentSession();
-          const remInfo = res.remMatched ? ` + ${res.remMatched} Remedial (R) slot(s)` : '';
-          toast(`Matched ${res.matched} regular slot(s)${remInfo} for ${state.meta.course}!`);
-        } else {
-          toast(`Could not find "${state.meta.course}" in timetable — toggle hours manually below.`);
-        }
-      } catch (e) {
-        toast('Could not read timetable file.');
-      }
-      event.target.value = '';
-    }
-
+    /* ---------- Reports & Print Preview ---------- */
     function onReportScopeChange() {
-      const scope = document.getElementById('rep-scope').value;
-      document.getElementById('rep-month-wrap').classList.toggle('hidden', scope !== 'month');
-      document.getElementById('rep-day-wrap').classList.toggle('hidden', scope !== 'day');
+      const s = document.getElementById('rep-scope').value;
+      document.getElementById('rep-month-wrap').classList.toggle('hidden', s !== 'month');
+      document.getElementById('rep-day-wrap').classList.toggle('hidden', s !== 'day');
       renderConsolidatedReport();
     }
-
     function getScopedSessions() {
-      const scope = document.getElementById('rep-scope').value;
-      const monthVal = document.getElementById('rep-month').value;
-      const dayVal = document.getElementById('rep-day').value;
+      const s = document.getElementById('rep-scope').value;
+      const mv = document.getElementById('rep-month').value;
+      const dv = document.getElementById('rep-day').value;
       return Object.values(state.sessions)
-        .filter(sess => {
-          if (!hasAnyMark(sess)) return false;
-          if (scope === 'month' && monthVal) return (sess.date || '').startsWith(monthVal);
-          if (scope === 'day' && dayVal) return sess.date === dayVal;
-          return true;
+        .filter(x => {
+          if (!hasAnyMark(x)) return false;
+          const isRem = String(x.hour || '').trim().toLowerCase() === 'remedial';
+          if (s === 'remedial') return isRem;
+          if (isRem) return false;
+          return s === 'all' || (s === 'month' && x.date?.startsWith(mv)) || (s === 'day' && x.date === dv);
         })
         .sort((a, b) => `${a.date}__${a.hour}`.localeCompare(`${b.date}__${b.hour}`, undefined, { numeric: true }));
     }
-
     function getReportTitle() {
-      const scope = document.getElementById('rep-scope').value;
-      if (scope === 'month') {
-        const mv = document.getElementById('rep-month').value || '';
+      const s = document.getElementById('rep-scope').value;
+      if (s === 'remedial') return 'REMEDIAL ATTENDANCE REPORT';
+      if (s === 'month') {
+        const mv = document.getElementById('rep-month').value;
         if (mv && mv.includes('-')) {
           const [y, m] = mv.split('-').map(Number);
-          const monthNames = [
-            'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
-            'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'
-          ];
-          if (m >= 1 && m <= 12) return `MONTHLY ATTENDANCE REPORT — ${monthNames[m - 1]} ${y}`;
+          return `MONTHLY ATTENDANCE REPORT — ${new Date(y, m - 1, 1).toLocaleString('en-US', { month: 'long' }).toUpperCase()} ${y}`;
         }
-        return `MONTHLY ATTENDANCE REPORT — ${mv}`;
+        return 'MONTHLY ATTENDANCE REPORT';
       }
-      if (scope === 'day') return `DAILY ATTENDANCE REPORT — ${fmtDMY(document.getElementById('rep-day').value)}`;
+      if (s === 'day') return `DAILY ATTENDANCE REPORT — ${fmtDMY(document.getElementById('rep-day').value)}`;
       return 'CONSOLIDATED ATTENDANCE REPORT';
     }
-
     function buildConsolidatedHtml() {
+      const scope = document.getElementById('rep-scope').value;
       const sessions = getScopedSessions();
-      const layout = document.getElementById('rep-layout').value;
-      const title = getReportTitle();
-      const logoHtml = state.meta.logoDataUrl
-        ? `<div style="text-align:center;margin-bottom:6px;"><img src="${state.meta.logoDataUrl}" alt="College Logo" style="width:100%;max-height:105px;object-fit:contain;display:block;margin:0 auto;" /></div>`
+      const detailed = document.getElementById('rep-layout').value === 'detailed';
+      const logo = state.meta.logoDataUrl ? `<div style="text-align:center;margin-bottom:6px;"><img src="${state.meta.logoDataUrl}" style="max-height:95px;margin:0 auto;object-fit:contain;" /></div>` : '';
+      const perSessionAbsent = sessions.map(s => state.students.filter(stu => resolveMark(s, stu.id) === 'A').length);
+      let totalAbsentSum = 0;
+      state.students.forEach(stu => {
+        sessions.forEach(s => { if (resolveMark(s, stu.id) === 'A') totalAbsentSum++; });
+      });
+      const footerRow = (scope === 'day' && sessions.length)
+        ? `<tr style="background:#fef2f2;font-weight:800;color:#b91c1c;">
+            <td colspan="3" style="border:1px solid #000;padding:4px;text-align:right;">Total Absentees</td>
+            ${detailed ? perSessionAbsent.map(cnt => `<td style="border:1px solid #000;padding:4px;text-align:center;">${cnt}</td>`).join('') : ''}
+            <td style="border:1px solid #000;padding:4px;text-align:center;">—</td>
+            <td style="border:1px solid #000;padding:4px;text-align:center;">${totalAbsentSum}</td>
+            <td colspan="2" style="border:1px solid #000;padding:4px;text-align:center;">—</td>
+          </tr>`
         : '';
-      const headerHtml = `
-        ${logoHtml}
-        <div style="text-align:center;border-top:1.5px solid #000;border-bottom:1.5px solid #000;padding:8px 4px;margin-bottom:10px;line-height:1.55;">
-          <div style="font-size:17px;font-weight:800;margin-bottom:4px;">${title}</div>
-          <div style="font-size:13.5px;font-weight:700;margin-bottom:2px;">Course: ${state.meta.course || '-'}</div>
-          <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:8px;font-size:13px;font-weight:700;">
-            <span style="text-align:left;">Branch: ${state.meta.batch || '-'}</span>
-            <span style="text-align:center;">Semester: ${state.meta.semester || '-'}</span>
-            <span style="text-align:right;">Faculty: ${state.meta.faculty || '-'}</span>
-          </div>
+      return `${logo}
+        <div style="text-align:center;border-top:1.5px solid #000;border-bottom:1.5px solid #000;padding:5px 0;margin-bottom:8px;">
+          <div style="font-size:14px;font-weight:800;">${getReportTitle()}</div>
+          <div style="font-size:11px;font-weight:700;">${[state.meta.course, state.meta.batch, state.meta.faculty ? `Faculty: ${state.meta.faculty}` : '', `Total Hours Engaged: ${sessions.length}`].filter(Boolean).join(' | ')}</div>
         </div>
-      `;
-
-      const sessionCols = layout === 'detailed'
-        ? sessions.map(s => `<th style="border:1px solid #000;padding:5px;">${fmtDMY(s.date)}<br/>${s.hour}</th>`).join('')
-        : '';
-
-      const bodyRows = state.students.map((stu, idx) => {
-        let present = 0;
-        let absent = 0;
-        let marked = 0;
-        const cells = sessions.map(s => {
-          const raw = resolveMark(s, stu.id);
-          if (raw === 'P' || raw === 'OD' || raw === 'A') marked++;
-          if (raw === 'P' || raw === 'OD') present++;
-          if (raw === 'A') absent++;
-          return layout === 'detailed'
-            ? `<td style="border:1px solid #000;padding:5px;text-align:center;font-weight:700;color:${raw === 'A' ? '#dc2626' : '#000'};">${fmtMark(raw)}</td>`
-            : '';
-        }).join('');
-        const pct = marked ? ((present / marked) * 100).toFixed(1) + '%' : '';
-        return `
-          <tr>
-            <td style="border:1px solid #000;padding:5px;text-align:center;">${stu.roll || idx + 1}</td>
-            <td style="border:1px solid #000;padding:5px;text-align:center;font-family:monospace;">${stu.regNo || '-'}</td>
-            <td style="border:1px solid #000;padding:5px;">${stu.name}</td>
-            ${cells}
-            <td style="border:1px solid #000;padding:5px;text-align:center;">${marked ? present : ''}</td>
-            <td style="border:1px solid #000;padding:5px;text-align:center;">${marked ? absent : ''}</td>
-            <td style="border:1px solid #000;padding:5px;text-align:center;font-weight:700;">${marked ? `${present}/${marked}` : ''}</td>
-            <td style="border:1px solid #000;padding:5px;text-align:center;font-weight:700;">${pct}</td>
-          </tr>
-        `;
-      }).join('');
-
-      return `
-        ${headerHtml}
-        <table style="width:100%;border-collapse:collapse;font-size:11.5px;background:#fff;">
-          <thead>
-            <tr>
-              <th style="border:1px solid #000;padding:5px;">Sl.</th>
-              <th style="border:1px solid #000;padding:5px;">Reg No</th>
-              <th style="border:1px solid #000;padding:5px;text-align:center;">Student Name</th>
-              ${sessionCols}
-              <th style="border:1px solid #000;padding:5px;">Present</th>
-              <th style="border:1px solid #000;padding:5px;">Absent</th>
-              <th style="border:1px solid #000;padding:5px;">Total</th>
-              <th style="border:1px solid #000;padding:5px;">%</th>
-            </tr>
-          </thead>
-          <tbody>${bodyRows}</tbody>
+        <table style="width:100%;border-collapse:collapse;font-size:10.5px;">
+          <thead><tr>
+            <th style="border:1px solid #000;padding:4px;">Sl.</th>
+            <th style="border:1px solid #000;padding:4px;">Reg No</th>
+            <th style="border:1px solid #000;padding:4px;text-align:center;">Student Name</th>
+            ${detailed ? sessions.map(s => `<th style="border:1px solid #000;padding:4px;">${fmtDMY(s.date)}<br/>${s.hour}</th>`).join('') : ''}
+            <th style="border:1px solid #000;padding:4px;">Present</th>
+            <th style="border:1px solid #000;padding:4px;">Absent</th>
+            <th style="border:1px solid #000;padding:4px;">Total</th>
+            <th style="border:1px solid #000;padding:4px;">%</th>
+          </tr></thead>
+          <tbody>${state.students.map((stu, i) => {
+            let p = 0, a = 0, m = 0;
+            const tds = sessions.map(s => {
+              const raw = resolveMark(s, stu.id);
+              if (raw) m++; if (raw === 'P' || raw === 'OD') p++; if (raw === 'A') a++;
+              return detailed ? `<td style="border:1px solid #000;padding:4px;text-align:center;font-weight:700;color:${raw === 'A' ? '#dc2626' : '#000'};">${fmtMark(raw)}</td>` : '';
+            }).join('');
+            return `<tr>
+              <td style="border:1px solid #000;padding:4px;text-align:center;">${stu.roll || i + 1}</td>
+              <td style="border:1px solid #000;padding:4px;text-align:center;">${stu.regNo || '-'}</td>
+              <td style="border:1px solid #000;padding:4px;">${stu.name}</td>
+              ${tds}
+              <td style="border:1px solid #000;padding:4px;text-align:center;">${m ? p : ''}</td>
+              <td style="border:1px solid #000;padding:4px;text-align:center;">${m ? a : ''}</td>
+              <td style="border:1px solid #000;padding:4px;text-align:center;font-weight:700;">${m ? `${p}/${m}` : ''}</td>
+              <td style="border:1px solid #000;padding:4px;text-align:center;font-weight:700;">${m ? ((p / m) * 100).toFixed(1) + '%' : ''}</td>
+            </tr>`;
+          }).join('')}${footerRow}</tbody>
         </table>
-        <div style="margin-top:18px;text-align:right;font-size:12px;font-weight:700;">
-          Course Faculty: ${state.meta.faculty || '____________________'}
-        </div>
-      `;
+        <div style="margin-top:18px;text-align:right;font-size:11px;font-weight:700;">Course Faculty: ${state.meta.faculty || '____________________'}</div>`;
     }
-
-    function renderConsolidatedReport() {
-      document.getElementById('report-output').innerHTML = buildConsolidatedHtml();
-    }
-
+    function renderConsolidatedReport() { document.getElementById('report-output').innerHTML = buildConsolidatedHtml(); }
     function openReportPreview() {
+      document.getElementById('preview-title').textContent = getReportTitle();
       document.getElementById('preview-body').innerHTML = buildConsolidatedHtml();
+      document.getElementById('preview-pdf-btn').onclick = () => { document.getElementById('preview-modal').classList.add('hidden'); downloadConsolidatedPdf(); };
       document.getElementById('preview-modal').classList.remove('hidden');
     }
-
-    function getSafeFilePrefix() {
-      const raw = [state.meta.course, state.meta.batch].filter(Boolean).join('_') || 'Attendance';
-      return raw.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48) || 'Attendance';
-    }
-
     function downloadPrintableHtml() {
-      const content = document.getElementById('preview-body').innerHTML || buildConsolidatedHtml();
-      const docHtml = `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8" />
-  <title>${getReportTitle()}</title>
-  <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 12mm; color: #000; background: #fff; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { border: 1px solid #000; padding: 4px; color: #000; background: #fff; }
-    img { max-width: 100%; height: auto; }
-    @media print { .no-print { display: none !important; } }
-  </style>
-</head>
-<body>
-  <div class="no-print" style="margin-bottom:10px;text-align:right;">
-    <button type="button" onclick="window.print()" style="padding:6px 14px;font-weight:700;cursor:pointer;">Print (Ctrl+P)</button>
-  </div>
-  ${content}
-</body>
-</html>`;
-      const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
+      const content = document.getElementById('preview-body').innerHTML;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>Print</title><style>body{font-family:Inter,sans-serif;margin:12mm;color:#000;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #000;padding:4px;}@media print{.no-print{display:none!important;}}</style></head><body><div class="no-print" style="text-align:right;margin-bottom:8px;"><button onclick="window.print()">Print</button></div>${content}</body></html>`;
       const a = document.createElement('a');
-      a.href = url;
-      a.download = `${getSafeFilePrefix()}_Print.html`;
-      document.body.appendChild(a);
+      a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+      a.download = 'Quick_Attendance_Print.html';
       a.click();
-      setTimeout(() => {
-        a.remove();
-        URL.revokeObjectURL(url);
-      }, 1500);
-      toast('Printable file downloaded.');
     }
-
-    function closePreviewAndSavePdf() {
-      document.getElementById('preview-modal').classList.add('hidden');
-      downloadConsolidatedPdf();
-    }
-
     async function downloadConsolidatedPdf() {
-      try {
-        await ensurePdf();
-        const { jsPDF } = window.jspdf;
-        const sessions = getScopedSessions();
-        const layout = document.getElementById('rep-layout').value;
-        const doc = new jsPDF(layout === 'detailed' && sessions.length > 4 ? 'l' : 'p', 'mm', 'a4');
-        const pageW = doc.internal.pageSize.getWidth();
-        let y = 8;
-
-        if (state.meta.logoDataUrl) {
-          try {
-            const props = doc.getImageProperties(state.meta.logoDataUrl);
-            const targetW = pageW - 28;
-            const h = Math.min((props.height / props.width) * targetW, 34);
-            const fmt = state.meta.logoDataUrl.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
-            doc.addImage(state.meta.logoDataUrl, fmt, 14, y, targetW, h, undefined, 'FAST');
-            y += h + 3;
-          } catch (e) {}
-        }
-
-        doc.setLineWidth(0.35);
-        doc.line(14, y, pageW - 14, y);
-        y += 6.5;
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(14.5);
-        doc.text(getReportTitle(), pageW / 2, y, { align: 'center' });
-        y += 6;
-        doc.setFontSize(11.5);
-        doc.text(`Course: ${state.meta.course || '-'}`, pageW / 2, y, { align: 'center' });
-        y += 6;
-        doc.setFontSize(10.5);
-        doc.text(`Branch: ${state.meta.batch || '-'}`, 14, y, { align: 'left' });
-        doc.text(`Semester: ${state.meta.semester || '-'}`, pageW / 2, y, { align: 'center' });
-        doc.text(`Faculty: ${state.meta.faculty || '-'}`, pageW - 14, y, { align: 'right' });
-        y += 4;
-        doc.line(14, y, pageW - 14, y);
-
-        const headRow = [
-          'Sl.',
-          'Reg No',
-          'Student Name',
-          ...(layout === 'detailed' ? sessions.map(s => `${fmtDMY(s.date)}\n${s.hour}`) : []),
-          'Pres',
-          'AB',
-          'Total',
-          '%'
-        ];
-
-        const bodyRows = state.students.map((stu, idx) => {
-          let pres = 0, ab = 0, marked = 0;
-          const marks = sessions.map(s => {
-            const raw = resolveMark(s, stu.id);
-            if (raw === 'P' || raw === 'OD' || raw === 'A') marked++;
-            if (raw === 'P' || raw === 'OD') pres++;
-            if (raw === 'A') ab++;
-            return fmtMark(raw);
-          });
-          const pct = marked ? ((pres / marked) * 100).toFixed(1) + '%' : '';
-          return [
-            stu.roll || idx + 1,
-            stu.regNo || '-',
-            stu.name,
-            ...(layout === 'detailed' ? marks : []),
-            marked ? pres : '',
-            marked ? ab : '',
-            marked ? `${pres}/${marked}` : '',
-            pct
-          ];
-        });
-
-        doc.autoTable({
-          startY: y + 4.5,
-          head: [headRow],
-          body: bodyRows,
-          theme: 'plain',
-          styles: { lineColor: [0, 0, 0], lineWidth: 0.2, halign: 'center', fontSize: layout === 'detailed' ? 9 : 10, textColor: [0, 0, 0], cellPadding: 2.2 },
-          headStyles: { fontStyle: 'bold', fontSize: layout === 'detailed' ? 9 : 10.5, halign: 'center' },
-          columnStyles: { 2: { halign: 'left' } },
-          didParseCell: d => {
-            if (d.section === 'head' && d.column.index === 2) {
-              d.cell.styles.halign = 'center';
-            }
-            if (d.section === 'body' && d.cell.raw === 'AB') {
-              d.cell.styles.textColor = [220, 38, 38];
-              d.cell.styles.fontStyle = 'bold';
-            }
-          }
-        });
-
-        const endY = doc.lastAutoTable.finalY + 14;
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
-        doc.text(`Course Faculty: ${state.meta.faculty || '____________________'}`, pageW - 14, endY, { align: 'right' });
-        doc.save(`${getSafeFilePrefix()}_Consolidated_Report.pdf`);
-      } catch (e) {
-        toast('Could not generate PDF.');
+      await ensurePdf();
+      const { jsPDF } = window.jspdf;
+      const scope = document.getElementById('rep-scope').value;
+      const sessions = getScopedSessions();
+      const detailed = document.getElementById('rep-layout').value === 'detailed';
+      const doc = new jsPDF(detailed && sessions.length > 4 ? 'l' : 'p', 'mm', 'a4');
+      const pw = doc.internal.pageSize.getWidth();
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
+      doc.text(getReportTitle(), pw / 2, 14, { align: 'center' });
+      doc.setFontSize(9);
+      doc.text([state.meta.course, state.meta.batch, state.meta.faculty ? `Faculty: ${state.meta.faculty}` : '', `Total Hours Engaged: ${sessions.length}`].filter(Boolean).join(' | '), pw / 2, 20, { align: 'center' });
+      const bodyRows = state.students.map((stu, i) => {
+        let p = 0, a = 0, m = 0;
+        const marks = sessions.map(s => { const raw = resolveMark(s, stu.id); if (raw) m++; if (raw === 'P' || raw === 'OD') p++; if (raw === 'A') a++; return fmtMark(raw); });
+        return [stu.roll || i + 1, stu.regNo || '-', stu.name, ...(detailed ? marks : []), m ? p : '', m ? a : '', m ? `${p}/${m}` : '', m ? ((p / m) * 100).toFixed(1) + '%' : ''];
+      });
+      if (scope === 'day' && sessions.length) {
+        const perSessionAbsent = sessions.map(s => state.students.filter(stu => resolveMark(s, stu.id) === 'A').length);
+        const totalAbsentSum = perSessionAbsent.reduce((acc, v) => acc + v, 0);
+        bodyRows.push([
+          { content: 'Total Absentees', colSpan: 3, styles: { halign: 'right', fontStyle: 'bold', textColor: [185, 28, 28] } },
+          ...(detailed ? perSessionAbsent.map(cnt => ({ content: String(cnt), styles: { fontStyle: 'bold', textColor: [185, 28, 28] } })) : []),
+          { content: '-', styles: { fontStyle: 'bold' } },
+          { content: String(totalAbsentSum), styles: { fontStyle: 'bold', textColor: [185, 28, 28] } },
+          { content: '-', colSpan: 2, styles: { fontStyle: 'bold' } }
+        ]);
       }
+      doc.autoTable({
+        startY: 25,
+        head: [['Sl.', 'Reg No', 'Student Name', ...(detailed ? sessions.map(s => `${fmtDMY(s.date)}\n${s.hour}`) : []), 'Pres', 'AB', 'Total', '%']],
+        body: bodyRows,
+        theme: 'plain',
+        styles: { lineColor: [0, 0, 0], lineWidth: 0.2, halign: 'center', fontSize: detailed ? 7.5 : 8.5 },
+        columnStyles: { 2: { halign: 'left' } },
+        didParseCell: d => { if (d.section === 'body' && d.cell.raw === 'AB') { d.cell.styles.textColor = [220, 38, 38]; d.cell.styles.fontStyle = 'bold'; } }
+      });
+      doc.save('KTU_Attendance_Report.pdf');
     }
-
     function downloadConsolidatedCsv() {
       const sessions = getScopedSessions();
-      const header = ['Sl.', 'Register No', 'Student Name', ...sessions.map(s => `${fmtDMY(s.date)} ${s.hour}`), 'Present', 'Absent', 'Total', '%'];
-      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      const lines = [header.map(esc).join(',')];
-
-      state.students.forEach((stu, idx) => {
-        let pres = 0, ab = 0, marked = 0;
-        const marks = sessions.map(s => {
-          const raw = resolveMark(s, stu.id);
-          if (raw === 'P' || raw === 'OD' || raw === 'A') marked++;
-          if (raw === 'P' || raw === 'OD') pres++;
-          if (raw === 'A') ab++;
-          return fmtMark(raw);
-        });
-        const pct = marked ? ((pres / marked) * 100).toFixed(1) + '%' : '';
-        lines.push([stu.roll || idx + 1, stu.regNo || '', stu.name, ...marks, marked ? pres : '', marked ? ab : '', marked ? `${pres}/${marked}` : '', pct].map(esc).join(','));
+      const lines = [['Sl', 'Reg No', 'Student Name', ...sessions.map(s => `${fmtDMY(s.date)} ${s.hour}`), 'Present', 'Absent', 'Total', '%'].join(',')];
+      state.students.forEach((stu, i) => {
+        let p = 0, a = 0, m = 0;
+        const marks = sessions.map(s => { const raw = resolveMark(s, stu.id); if (raw) m++; if (raw === 'P' || raw === 'OD') p++; if (raw === 'A') a++; return fmtMark(raw); });
+        lines.push([stu.roll || i + 1, stu.regNo || '', `"${stu.name}"`, ...marks, m ? p : '', m ? a : '', m ? `${p}/${m}` : '', m ? ((p / m) * 100).toFixed(1) : ''].join(','));
       });
-
-      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
-      a.download = `${getSafeFilePrefix()}_Consolidated.csv`;
-      document.body.appendChild(a);
+      a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+      a.download = 'KTU_Attendance.csv';
       a.click();
-      setTimeout(() => {
-        a.remove();
-        URL.revokeObjectURL(url);
-      }, 1000);
-      toast('CSV exported.');
     }
 
+    /* ---------- Leave Logger ---------- */
+    function renderLeaveModule() {
+      const usedMap = {};
+      appStore.leaveTypes.forEach(t => { usedMap[t.id] = 0; });
+      appStore.leaves.forEach(lv => { usedMap[lv.typeId] = (usedMap[lv.typeId] || 0) + (lv.session === 'Full Day' ? 1 : 0.5); });
+      document.getElementById('leave-balance-cards').innerHTML = appStore.leaveTypes.map(t => {
+        const u = usedMap[t.id] || 0;
+        const bal = Number((Number(t.quota || 0) - u).toFixed(1));
+        return `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
+          <div class="text-xs font-extrabold text-slate-700">${t.name}</div>
+          <div class="text-lg font-extrabold ${bal < 0 ? 'text-rose-600' : 'text-indigo-700'}">${bal}</div>
+          <div class="text-[10px] text-slate-500">Used ${u} / ${t.quota}</div>
+        </div>`;
+      }).join('');
+      document.getElementById('leave-types-list').innerHTML = appStore.leaveTypes.map((t, i) => `
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-bold">
+          <span>${t.name}</span>
+          <input type="number" min="0" step="0.5" value="${t.quota}" onchange="appStore.leaveTypes[${i}].quota=parseFloat(this.value)||0; persist(); renderLeaveModule();" class="w-12 rounded border border-slate-200 text-center text-xs" />
+          <button type="button" onclick="appStore.leaveTypes.splice(${i},1); persist(); renderLeaveModule();" class="text-rose-500 font-bold">×</button>
+        </div>`).join('');
+      document.getElementById('lv-type').innerHTML = appStore.leaveTypes.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+      if (!document.getElementById('lv-date').value) document.getElementById('lv-date').value = new Date().toISOString().slice(0, 10);
+      renderLeaveAdjRows();
+      document.getElementById('leave-history-list').innerHTML = appStore.leaves.length
+        ? appStore.leaves.slice().sort((a, b) => b.date.localeCompare(a.date)).map(lv => {
+            const lt = appStore.leaveTypes.find(t => t.id === lv.typeId)?.name || lv.typeId;
+            const adj = (lv.adjustments || []).map(a => `${a.className} ${a.hour} → ${a.faculty}`).join(', ');
+            return `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div><span class="font-extrabold">${fmtDMY(lv.date)}</span> • <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">${lt} (${lv.session})</span>${lv.reason ? ` — ${lv.reason}` : ''}${adj ? `<div class="text-[11px] text-indigo-700 font-semibold mt-0.5">Adjusted: ${adj}</div>` : ''}</div>
+              <button type="button" onclick="deleteLeave('${lv.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 font-bold">Delete</button>
+            </div>`;
+          }).join('')
+        : `<div class="p-4 rounded-xl border border-dashed border-slate-300 text-center text-xs text-slate-500">No leaves logged yet.</div>`;
+    }
+    function addCustomLeaveType() {
+      const name = document.getElementById('new-lt-name').value.trim();
+      const quota = parseFloat(document.getElementById('new-lt-quota').value);
+      if (!name) return;
+      appStore.leaveTypes.push({ id: `lt_${Date.now()}`, name, quota: isNaN(quota) ? 0 : quota });
+      document.getElementById('new-lt-name').value = ''; document.getElementById('new-lt-quota').value = '';
+      persist(); renderLeaveModule();
+    }
+    function addLeaveAdjRow() {
+      const lvDate = document.getElementById('lv-date')?.value || new Date().toISOString().slice(0, 10);
+      const cid = appStore.activeClassId;
+      const cls = appStore.classes[cid];
+      const hrs = getScheduledHoursForClass(cls, lvDate);
+      draftLeaveAdj.push({
+        classId: cid,
+        className: cls?.meta?.course || cls?.meta?.batch || 'Class',
+        hour: hrs[0] || 'Hour 1',
+        faculty: ''
+      });
+      renderLeaveAdjRows();
+    }
+    function onLeaveAdjClassChange(idx, newClassId) {
+      const cls = appStore.classes[newClassId];
+      const lvDate = document.getElementById('lv-date')?.value || new Date().toISOString().slice(0, 10);
+      const hrs = getScheduledHoursForClass(cls, lvDate);
+      draftLeaveAdj[idx].classId = newClassId;
+      draftLeaveAdj[idx].className = cls?.meta?.course || cls?.meta?.batch || 'Class';
+      draftLeaveAdj[idx].hour = hrs[0] || 'Hour 1';
+      renderLeaveAdjRows();
+    }
+    function renderLeaveAdjRows() {
+      const box = document.getElementById('lv-adj-rows');
+      if (!box) return;
+      const lvDate = document.getElementById('lv-date')?.value || new Date().toISOString().slice(0, 10);
+      const classIds = Object.keys(appStore.classes);
+      box.innerHTML = draftLeaveAdj.map((a, i) => {
+        const selectedCid = (a.classId && appStore.classes[a.classId]) ? a.classId : appStore.activeClassId;
+        const selectedCls = appStore.classes[selectedCid];
+        const hrs = getScheduledHoursForClass(selectedCls, lvDate);
+        if (!hrs.includes(a.hour)) a.hour = hrs[0] || 'Hour 1';
+        return `
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+          <select onchange="onLeaveAdjClassChange(${i}, this.value)" class="rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs font-bold">
+            ${classIds.map((cid, cIdx) => {
+              const lbl = getClassDisplayLabel(appStore.classes[cid], cIdx + 1);
+              return `<option value="${cid}" ${cid === selectedCid ? 'selected' : ''}>${lbl}</option>`;
+            }).join('')}
+          </select>
+          <select onchange="draftLeaveAdj[${i}].hour=this.value" class="rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs font-bold">
+            ${hrs.map(h => `<option value="${h}" ${a.hour === h ? 'selected' : ''}>${h}</option>`).join('')}
+          </select>
+          <div class="flex gap-1">
+            <input type="text" value="${a.faculty}" oninput="draftLeaveAdj[${i}].faculty=this.value" placeholder="Adjusted with Faculty" class="flex-1 rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs" />
+            <button type="button" onclick="draftLeaveAdj.splice(${i},1); renderLeaveAdjRows();" class="px-2 rounded bg-rose-100 text-rose-600 font-bold">×</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+    function saveLeaveEntry() {
+      const date = document.getElementById('lv-date').value;
+      if (!date) return;
+      appStore.leaves.push({
+        id: `lv_${Date.now()}`,
+        date,
+        session: document.getElementById('lv-session').value,
+        typeId: document.getElementById('lv-type').value,
+        reason: document.getElementById('lv-reason').value.trim(),
+        adjustments: draftLeaveAdj.filter(a => a.hour || a.faculty)
+      });
+      draftLeaveAdj = []; document.getElementById('lv-reason').value = '';
+      persist(); renderLeaveModule(); populateHourDropdown(false); toast('Leave entry saved.');
+    }
+    function deleteLeave(id) {
+      appStore.leaves = appStore.leaves.filter(lv => lv.id !== id);
+      persist(); renderLeaveModule(); populateHourDropdown(false);
+    }
+    function openLeavePreview() {
+      const usedMap = {};
+      appStore.leaves.forEach(lv => { usedMap[lv.typeId] = (usedMap[lv.typeId] || 0) + (lv.session === 'Full Day' ? 1 : 0.5); });
+      const html = `<div style="text-align:center;font-weight:800;font-size:15px;margin-bottom:10px;">FACULTY LEAVE REGISTER &amp; BALANCE SUMMARY</div>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:12px;">
+          <thead><tr><th style="border:1px solid #000;padding:4px;">Leave Type</th><th style="border:1px solid #000;padding:4px;">Allotted</th><th style="border:1px solid #000;padding:4px;">Used</th><th style="border:1px solid #000;padding:4px;">Balance</th></tr></thead>
+          <tbody>${appStore.leaveTypes.map(t => { const u = usedMap[t.id] || 0; return `<tr><td style="border:1px solid #000;padding:4px;text-align:center;font-weight:700;">${t.name}</td><td style="border:1px solid #000;padding:4px;text-align:center;">${t.quota}</td><td style="border:1px solid #000;padding:4px;text-align:center;">${u}</td><td style="border:1px solid #000;padding:4px;text-align:center;font-weight:700;">${Number((t.quota - u).toFixed(1))}</td></tr>`; }).join('')}</tbody>
+        </table>
+        <table style="width:100%;border-collapse:collapse;font-size:10.5px;">
+          <thead><tr><th style="border:1px solid #000;padding:4px;">Date</th><th style="border:1px solid #000;padding:4px;">Type</th><th style="border:1px solid #000;padding:4px;">Session</th><th style="border:1px solid #000;padding:4px;">Reason</th><th style="border:1px solid #000;padding:4px;">Adjustments</th></tr></thead>
+          <tbody>${appStore.leaves.slice().sort((a, b) => a.date.localeCompare(b.date)).map(lv => `<tr>
+            <td style="border:1px solid #000;padding:4px;text-align:center;">${fmtDMY(lv.date)}</td>
+            <td style="border:1px solid #000;padding:4px;text-align:center;">${appStore.leaveTypes.find(t => t.id === lv.typeId)?.name || lv.typeId}</td>
+            <td style="border:1px solid #000;padding:4px;text-align:center;">${lv.session}</td>
+            <td style="border:1px solid #000;padding:4px;">${lv.reason || '-'}</td>
+            <td style="border:1px solid #000;padding:4px;">${(lv.adjustments || []).map(a => `${a.className} ${a.hour} → ${a.faculty}`).join('; ') || '-'}</td>
+          </tr>`).join('')}</tbody>
+        </table>`;
+      document.getElementById('preview-title').textContent = 'Faculty Leave Register — Print Preview';
+      document.getElementById('preview-body').innerHTML = html;
+      document.getElementById('preview-pdf-btn').onclick = () => { document.getElementById('preview-modal').classList.add('hidden'); exportLeavesPdf(); };
+      document.getElementById('preview-modal').classList.remove('hidden');
+    }
+    async function exportLeavesPdf() {
+      await ensurePdf();
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF('p', 'mm', 'a4');
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
+      doc.text('FACULTY LEAVE REGISTER & BALANCE SUMMARY', 105, 16, { align: 'center' });
+      const usedMap = {};
+      appStore.leaves.forEach(lv => { usedMap[lv.typeId] = (usedMap[lv.typeId] || 0) + (lv.session === 'Full Day' ? 1 : 0.5); });
+      doc.autoTable({
+        startY: 22,
+        head: [['Leave Type', 'Allotted', 'Used', 'Balance']],
+        body: appStore.leaveTypes.map(t => { const u = usedMap[t.id] || 0; return [t.name, t.quota, u, Number((t.quota - u).toFixed(1))]; }),
+        theme: 'plain', styles: { lineColor: [0, 0, 0], lineWidth: 0.2, halign: 'center' }
+      });
+      doc.autoTable({
+        startY: doc.lastAutoTable.finalY + 8,
+        head: [['Date', 'Type', 'Session', 'Reason', 'Adjustments']],
+        body: appStore.leaves.slice().sort((a, b) => a.date.localeCompare(b.date)).map(lv => [
+          fmtDMY(lv.date), appStore.leaveTypes.find(t => t.id === lv.typeId)?.name || lv.typeId, lv.session, lv.reason || '-',
+          (lv.adjustments || []).map(a => `${a.className} ${a.hour} → ${a.faculty}`).join('; ') || '-'
+        ]),
+        theme: 'plain', styles: { lineColor: [0, 0, 0], lineWidth: 0.2, fontSize: 9 }
+      });
+      doc.save('Faculty_Leave_Register.pdf');
+    }
+
+    /* ---------- Save Copy / Backup / Restore ---------- */
     function saveSelfContainedHtml() {
-      try {
-        const markerLine = /const EMBEDDED_STATE = .* \/\/ __EMBEDDED_STATE_MARKER__/;
-        const serialized = JSON.stringify(appStore).replace(/<\//g, '<\\/');
-        const replacement = `const EMBEDDED_STATE = ${serialized}; // __EMBEDDED_STATE_MARKER__`;
-        const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML.replace(markerLine, replacement);
-        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'ktu_quick_attendance_saved.html';
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => {
-          a.remove();
-          URL.revokeObjectURL(url);
-        }, 1200);
-        toast('Saved HTML copy with all classes embedded.');
-      } catch (e) {
-        toast('Could not save embedded HTML copy.');
-      }
-    }
-
-    function exportBackupJson() {
-      const blob = new Blob([JSON.stringify(appStore, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
+      const markerLine = /const EMBEDDED_STATE = .* \/\/ __EMBEDDED_STATE_MARKER__/;
+      const serialized = JSON.stringify(appStore).replace(/<\//g, '<\\/');
+      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML.replace(markerLine, `const EMBEDDED_STATE = ${serialized}; // __EMBEDDED_STATE_MARKER__`);
       const a = document.createElement('a');
-      a.href = url;
+      a.href = URL.createObjectURL(new Blob([fullHtml], { type: 'text/html;charset=utf-8' }));
+      a.download = 'ktu_quick_attendance_saved.html';
+      a.click(); toast('Saved HTML copy.');
+    }
+    function exportBackupJson() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(appStore, null, 2)], { type: 'application/json' }));
       a.download = 'Quick_Attendance_All_Classes_Backup.json';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => {
-        a.remove();
-        URL.revokeObjectURL(url);
-      }, 1000);
-      isDirty = false;
-      toast('All-classes backup saved.');
+      a.click(); isDirty = false; toast('Backup saved.');
+    }
+    function importBackupJson(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try { appStore = normalizeMultiClassState(JSON.parse(r.result)); syncActiveClassViews(); persist(); toast('Backup restored!'); }
+        catch (err) { toast('Invalid JSON.'); }
+      };
+      r.readAsText(f); e.target.value = '';
     }
 
-    function importBackupJson(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(reader.result);
-          appStore = normalizeMultiClassState(parsed);
-          syncActiveClassViews();
-          persist();
-          toast(`Restored ${Object.keys(appStore.classes).length} class(es).`);
-        } catch (e) {
-          toast('Invalid backup JSON.');
-        }
-      };
-      reader.readAsText(file);
-      event.target.value = '';
+    function flushExitBackup() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appStore)); } catch (e) {}
+      saveSnapshotToIdb(appStore);
+      if (autoBackupEnabled && isDirty) exportBackupJson();
     }
+    window.addEventListener('pagehide', flushExitBackup);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushExitBackup(); });
 
     window.addEventListener('DOMContentLoaded', async () => {
       restore();
       await loadCloudConfig();
       if (!storeHasAnyContent(appStore)) {
-        const idbSnap = await loadSnapshotFromIdb();
-        if (idbSnap && typeof idbSnap === 'object') {
-          appStore = normalizeMultiClassState(idbSnap);
+        const snap = await loadSnapshotFromIdb();
+        if (snap && typeof snap === 'object') {
+          appStore = normalizeMultiClassState(snap);
           state = appStore.classes[appStore.activeClassId];
         }
       }
@@ -2351,22 +1598,7 @@
       document.getElementById('rep-day').value = today;
       document.getElementById('rep-month').value = today.slice(0, 7);
       syncActiveClassViews();
-      if (cloudConfig.url && cloudConfig.key) {
-        pullFromCloud(true);
-      }
-    });
-
-    function flushExitBackup() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appStore)); } catch (e) {}
-      saveSnapshotToIdb(appStore);
-      if (autoBackupEnabled && isDirty) {
-        exportBackupJson();
-      }
-    }
-
-    window.addEventListener('pagehide', flushExitBackup);
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') flushExitBackup();
+      if (cloudConfig.url && cloudConfig.key) pullFromCloud(true);
     });
   </script>
 </body>
